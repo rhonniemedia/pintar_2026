@@ -149,25 +149,32 @@ class StudentMutationInController extends Controller
                 $student = Student::create($studentData);
 
                 // 2. Simpan Brankas Identitas Siswa (Vault)
+                // dob selalu Y-m-d; hash agama dihitung dari nilai enum yang tersimpan.
+                $dob = $this->normalizeDob($validated['dob'] ?? null);
+                $religion = Religion::from($validated['religion'])->value;
+
                 $vaultData = [
                     'nisn_encrypted'         => $validated['nisn'],
                     'nisn_hash'              => $this->blindIndexHash($validated['nisn']),
                     'nik_encrypted'          => $validated['nik'] ?? null,
                     'nik_hash'               => !empty($validated['nik']) ? $this->blindIndexHash($validated['nik']) : null,
                     'pob_encrypted'          => $validated['pob'] ?? null,
-                    'dob_encrypted'          => $validated['dob'] ?? null,
-                    'dob_hash'               => !empty($validated['dob']) ? $this->blindIndexHash($validated['dob']) : null,
-                    'religion_encrypted'     => Religion::tryFrom($validated['religion'])?->value,
-                    'religion_hash'          => $this->blindIndexHash($validated['religion']),
+                    'dob_encrypted'          => $dob,
+                    'dob_hash'               => $dob ? $this->blindIndexHash($dob) : null,
+                    'religion_encrypted'     => $religion,
+                    'religion_hash'          => $this->blindIndexHash($religion),
 
                     // Alamat & Kontak Sensitif
                     'phone_number_encrypted' => $validated['phone_number'] ?? null,
+                    'phone_number_hash'      => !empty($validated['phone_number']) ? $this->blindIndexHash($validated['phone_number']) : null,
                     'email_encrypted'        => $validated['email'] ?? null,
+                    'email_hash'             => !empty($validated['email']) ? $this->blindIndexHash($validated['email']) : null,
                     'address_encrypted'      => $validated['address'] ?? null,
                     'rt_encrypted'           => $validated['rt'] ?? null,
                     'rw_encrypted'           => $validated['rw'] ?? null,
                     'village_encrypted'      => $validated['village'] ?? null,
                     'district_encrypted'     => $validated['district'] ?? null,
+                    'district_hash'          => !empty($validated['district']) ? $this->blindIndexHash($validated['district']) : null,
                     'regency_encrypted'      => $validated['regency'] ?? null,
                     'province_encrypted'     => $validated['province'] ?? null,
                     'postal_code_encrypted'  => $validated['postal_code'] ?? null,
@@ -212,6 +219,7 @@ class StudentMutationInController extends Controller
                         'nik_encrypted'          => $validated['guardian_nik'] ?? null,
                         'nik_hash'               => !empty($validated['guardian_nik']) ? $this->blindIndexHash($validated['guardian_nik']) : null,
                         'phone_number_encrypted' => $validated['guardian_phone'] ?? null,
+                        'phone_number_hash'      => !empty($validated['guardian_phone']) ? $this->blindIndexHash($validated['guardian_phone']) : null,
                         'address_encrypted'      => $validated['guardian_address'] ?? null,
                     ]);
 

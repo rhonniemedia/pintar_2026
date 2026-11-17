@@ -40,7 +40,7 @@ class StoreMutationInRequest extends FormRequest
                 'nisn'               => ['required', 'digits:10'],
                 'nik'                => ['required', 'digits:16'],
                 'pob'                => ['required', 'string', 'max:255'],
-                'dob'                => ['required', 'date'],
+                'dob'                => ['required', 'date_format:Y-m-d', 'regex:/^\d{4}-\d{2}-\d{2}$/'],
                 'gender'             => ['required', 'in:' . $this->enumValues(Gender::class)],
                 'religion'           => ['required', 'in:' . $this->enumValues(Religion::class)],
                 'child_order'        => ['nullable', 'integer', 'min:1'],
@@ -150,6 +150,8 @@ class StoreMutationInRequest extends FormRequest
             'digits'    => ':attribute harus berisi tepat :digits angka.',
             'email'     => 'Format :attribute tidak valid.',
             'date'      => 'Format tanggal :attribute tidak valid.',
+            'date_format' => ':attribute harus berformat TTTT-BB-HH.',
+            'regex'     => 'Format :attribute tidak valid.',
             'exists'    => ':attribute yang dipilih tidak ditemukan.',
             'uuid'      => ':attribute tidak valid.',
         ];

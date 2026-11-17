@@ -16,6 +16,7 @@ use App\Services\AcademicPeriod;
 use App\Services\StudentStatsService;
 use App\Traits\HasBlindIndex;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
@@ -95,8 +96,9 @@ class StudentController extends Controller
     {
         // Ambil data konsentrasi untuk dropdown
         $concentrations = CoreConcentration::orderBy('name')->get();
+        $religionOptions = Religion::cases();
 
-        return view('pages.admin.students.data.partials._create-modal', compact('concentrations'));
+        return view('pages.admin.students.data.partials._create-modal', compact('concentrations', 'religionOptions'));
     }
 
     /**
@@ -110,7 +112,7 @@ class StudentController extends Controller
             'nisn'              => 'required|numeric|digits:10',
             'nik'               => 'nullable|numeric|digits:16',
             'gender'            => 'required|in:L,P',
-            'religion'          => 'nullable|string',
+            'religion'          => ['required', Rule::enum(Religion::class)],
             'concentration_id'  => 'required|exists:core_concentrations,id',
             'entry_date'        => 'required|date',
             'entry_grade_level' => 'required|in:10,11,12',
@@ -118,6 +120,8 @@ class StudentController extends Controller
         ], [
             'nisn.digits' => 'NISN harus berjumlah tepat 10 digit angka.',
             'nik.digits'  => 'NIK harus berjumlah tepat 16 digit angka.',
+            'religion.required' => 'Agama wajib dipilih.',
+            'religion.enum'     => 'Pilihan agama tidak valid.',
         ]);
 
         $nisnHash = null;
@@ -133,9 +137,10 @@ class StudentController extends Controller
         if ($validator->fails()) {
             $request->flash(); // Simpan input lama agar fungsi old() di view tetap berjalan
             $concentrations = CoreConcentration::orderBy('name')->get();
+            $religionOptions = Religion::cases();
 
             // PERBAIKAN: Gunakan with('errors', ...) karena View tidak memiliki method withErrors()
-            return view('pages.admin.students.data.partials._create-modal', compact('concentrations'))
+            return view('pages.admin.students.data.partials._create-modal', compact('concentrations', 'religionOptions'))
                 ->with('errors', $validator->errors());
         }
 
@@ -152,9 +157,8 @@ class StudentController extends Controller
                 'registration_type' => $validated['registration_type'],
             ]);
 
-            $religionVal = !empty($validated['religion'])
-                ? Religion::tryFrom($validated['religion'])?->value
-                : null;
+            // Agama wajib & sudah divalidasi enum; hash dari nilai enum yang tersimpan.
+            $religionVal = Religion::from($validated['religion'])->value;
 
             $student->vault()->create([
                 'nisn_encrypted'     => $validated['nisn'],
@@ -162,7 +166,7 @@ class StudentController extends Controller
                 'nik_encrypted'      => $validated['nik'] ?? null,
                 'nik_hash'           => $nikHash,
                 'religion_encrypted' => $religionVal,
-                'religion_hash'      => $religionVal ? $this->blindIndexHash($religionVal) : null,
+                'religion_hash'      => $this->blindIndexHash($religionVal),
             ]);
         });
 
@@ -410,7 +414,13 @@ class StudentController extends Controller
             $vault = $student->vault ?? $student->vault()->create();
 
             if (!is_null($validated['pob'] ?? null)) $vault->pob_encrypted = $validated['pob'];
-            if (!is_null($validated['dob'] ?? null)) $vault->dob_encrypted = $validated['dob'];
+            if (!is_null($validated['dob'] ?? null)) {
+                // Standar: dob selalu Y-m-d. Request memvalidasi formatnya; normalizeDob
+                // hanya jaring pengaman, bukan penebak.
+                $dob = $this->normalizeDob($validated['dob']);
+                $vault->dob_encrypted = $dob ?? $validated['dob'];
+                $vault->dob_hash      = $dob ? $this->blindIndexHash($dob) : null;
+            }
 
             // Penambahan proses simpan NISN terenkripsi
             if (!is_null($validated['nisn'] ?? null)) {
@@ -424,8 +434,10 @@ class StudentController extends Controller
             }
 
             if (!is_null($validated['religion'] ?? null)) {
-                $vault->religion_encrypted = Religion::tryFrom($validated['religion'])?->value;
-                $vault->religion_hash = $this->blindIndexHash($validated['religion']);
+                // Hash dihitung dari nilai enum yang tersimpan, bukan input mentah.
+                $religionVal = Religion::from(mb_strtolower(trim($validated['religion'])))->value;
+                $vault->religion_encrypted = $religionVal;
+                $vault->religion_hash      = $this->blindIndexHash($religionVal);
             }
 
             $vault->save();
@@ -460,9 +472,18 @@ class StudentController extends Controller
                 'postal_code'  => 'postal_code_encrypted'
             ];
 
+            // Kolom yang punya blind index: hash HARUS ikut diperbarui saat nilai berubah.
+            $hashedFields = ['phone_number', 'email', 'district'];
+
             foreach ($vaultFields as $requestKey => $dbColumn) {
                 if (!is_null($validated[$requestKey] ?? null)) {
                     $vault->{$dbColumn} = $validated[$requestKey];
+
+                    if (in_array($requestKey, $hashedFields, true)) {
+                        $vault->{$requestKey . '_hash'} = trim((string) $validated[$requestKey]) !== ''
+                            ? $this->blindIndexHash($validated[$requestKey])
+                            : null;
+                    }
                 }
             }
 
@@ -500,8 +521,18 @@ class StudentController extends Controller
 
                 $guardianVault = $guardian->vault ?? $guardian->vault()->create();
 
-                if (!is_null($guardianData['nik'] ?? null)) $guardianVault->nik_encrypted = $guardianData['nik'];
-                if (!is_null($guardianData['phone_number'] ?? null)) $guardianVault->phone_number_encrypted = $guardianData['phone_number'];
+                if (!is_null($guardianData['nik'] ?? null)) {
+                    $guardianVault->nik_encrypted = $guardianData['nik'];
+                    $guardianVault->nik_hash      = trim((string) $guardianData['nik']) !== ''
+                        ? $this->blindIndexHash($guardianData['nik'])
+                        : null;
+                }
+                if (!is_null($guardianData['phone_number'] ?? null)) {
+                    $guardianVault->phone_number_encrypted = $guardianData['phone_number'];
+                    $guardianVault->phone_number_hash      = trim((string) $guardianData['phone_number']) !== ''
+                        ? $this->blindIndexHash($guardianData['phone_number'])
+                        : null;
+                }
                 if (!is_null($guardianData['address'] ?? null)) $guardianVault->address_encrypted = $guardianData['address'];
 
                 $guardianVault->save();

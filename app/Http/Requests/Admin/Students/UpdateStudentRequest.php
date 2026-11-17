@@ -30,8 +30,8 @@ class UpdateStudentRequest extends FormRequest
                 'nisn'               => ['required', 'digits:10'],
                 'gender'             => ['required', 'in:' . $this->enumValues(Gender::class)],
                 'pob'                => ['nullable', 'string', 'max:255'],
-                'dob'                => ['nullable', 'date'],
-                'religion'           => ['nullable', 'in:' . $this->enumValues(Religion::class)],
+                'dob'                => ['required', 'date_format:Y-m-d', 'regex:/^\d{4}-\d{2}-\d{2}$/'],
+                'religion'           => ['required', 'in:' . $this->enumValues(Religion::class)],
                 'nik'                => ['nullable', 'digits:16'],
                 'child_order'        => ['nullable', 'integer', 'min:1'],
                 'number_of_siblings' => ['nullable', 'integer', 'min:0'],
@@ -172,6 +172,8 @@ class UpdateStudentRequest extends FormRequest
             'digits_between' => ':attribute harus berisi antara :min sampai :max angka.',
             'email'          => 'Format :attribute tidak valid.',
             'date'           => 'Format tanggal tidak valid.',
+            'date_format'    => ':attribute harus berformat TTTT-BB-HH.',
+            'regex'          => 'Format :attribute tidak valid.',
         ];
     }
 

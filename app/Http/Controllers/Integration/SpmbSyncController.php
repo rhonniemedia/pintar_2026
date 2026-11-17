@@ -20,6 +20,7 @@ use App\Models\Guardian;
 use App\Models\GuardianVault;
 use App\Models\Student; // Sesuaikan dengan nama model Anda
 use App\Models\StudentVault;
+use App\Traits\HasBlindIndex;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,8 @@ use Illuminate\Support\Facades\Log;
 
 class SpmbSyncController extends Controller
 {
+    use HasBlindIndex;
+
     /**
      * Mengambil ringkasan statistik dari API SPMB untuk ditampilkan di Modal
      */
@@ -82,7 +85,7 @@ class SpmbSyncController extends Controller
                 foreach ($dataSiswa as $siswa) {
 
                     $nisnRaw = trim($siswa['nisn']);
-                    $nisnHash = hash('sha256', $nisnRaw);
+                    $nisnHash = $this->blindIndexHash($nisnRaw);
 
                     $vaultMatch = StudentVault::where('nisn_hash', $nisnHash)->first();
                     $concentration = CoreConcentration::where('name', 'LIKE', '%' . trim(preg_replace('/\s+/', ' ', $siswa['konsentrasi_keahlian'] ?? '')) . '%')->first();
@@ -150,29 +153,41 @@ class SpmbSyncController extends Controller
 
                     if (!empty($siswa['nik'])) {
                         $vault->nik_encrypted = trim($siswa['nik']);
-                        $vault->nik_hash = hash('sha256', trim($siswa['nik']));
+                        $vault->nik_hash = $this->blindIndexHash(trim($siswa['nik']));
                     }
 
                     $vault->pob_encrypted = $siswa['tempat_lahir'] ?? null;
 
                     if (!empty($siswa['tanggal_lahir'])) {
-                        $vault->dob_encrypted = trim($siswa['tanggal_lahir']);
-                        $vault->dob_hash = hash('sha256', trim($siswa['tanggal_lahir']));
+                        $dobRaw = trim($siswa['tanggal_lahir']);
+                        $dobNormalized = $this->normalizeDob($dobRaw);
+
+                        if ($dobNormalized !== null) {
+                            // Standar: dob selalu Y-m-d, hash dihitung dari nilai itu.
+                            $vault->dob_encrypted = $dobNormalized;
+                            $vault->dob_hash = $this->blindIndexHash($dobNormalized);
+                        } else {
+                            // Format tidak dikenali: simpan apa adanya (jangan menebak),
+                            // kosongkan hash agar tidak basi. Terlaporkan oleh vault:audit-hashes.
+                            Log::warning("Sinkronisasi SPMB: format tanggal lahir tidak dikenali (student_id {$student->id}).");
+                            $vault->dob_encrypted = $dobRaw;
+                            $vault->dob_hash = null;
+                        }
                     }
 
                     if (!empty($siswa['agama'])) {
                         $agamaMapped = $this->mapReligion($siswa['agama']);
                         $vault->religion_encrypted = $agamaMapped;
-                        $vault->religion_hash = hash('sha256', strtolower($agamaMapped));
+                        $vault->religion_hash = $this->blindIndexHash($agamaMapped);
                     }
 
                     if (!empty($siswa['email'])) {
                         $vault->email_encrypted = trim($siswa['email']);
-                        $vault->email_hash = hash('sha256', strtolower(trim($siswa['email'])));
+                        $vault->email_hash = $this->blindIndexHash(trim($siswa['email']));
                     }
                     if (!empty($siswa['no_hp_siswa'])) {
                         $vault->phone_number_encrypted = trim($siswa['no_hp_siswa']);
-                        $vault->phone_number_hash = hash('sha256', trim($siswa['no_hp_siswa']));
+                        $vault->phone_number_hash = $this->blindIndexHash(trim($siswa['no_hp_siswa']));
                     }
 
                     $vault->address_encrypted = $siswa['alamat_siswa'] ?? null;
@@ -182,7 +197,7 @@ class SpmbSyncController extends Controller
 
                     if (!empty($siswa['kecamatan'])) {
                         $vault->district_encrypted = trim($siswa['kecamatan']);
-                        $vault->district_hash = hash('sha256', strtolower(trim($siswa['kecamatan'])));
+                        $vault->district_hash = $this->blindIndexHash(trim($siswa['kecamatan']));
                     }
 
                     $vault->regency_encrypted = $siswa['kabupaten_kota'] ?? null;
@@ -214,11 +229,11 @@ class SpmbSyncController extends Controller
 
                             if (!empty($ortu['nik'])) {
                                 $guardianVault->nik_encrypted = trim($ortu['nik']);
-                                $guardianVault->nik_hash = hash('sha256', trim($ortu['nik']));
+                                $guardianVault->nik_hash = $this->blindIndexHash(trim($ortu['nik']));
                             }
                             if (!empty($ortu['no_hp'])) {
                                 $guardianVault->phone_number_encrypted = trim($ortu['no_hp']);
-                                $guardianVault->phone_number_hash = hash('sha256', trim($ortu['no_hp']));
+                                $guardianVault->phone_number_hash = $this->blindIndexHash(trim($ortu['no_hp']));
                             }
                             $guardianVault->address_encrypted = $ortu['alamat'] ?? null;
 
@@ -269,7 +284,7 @@ class SpmbSyncController extends Controller
 
     private function mapReligion(string $value): string
     {
-        return match (strtolower($value)) {
+        return match (mb_strtolower(trim($value))) {
             'islam' => Religion::ISLAM->value,
             'kristen' => Religion::KRISTEN->value,
             'katolik' => Religion::KATOLIK->value,
