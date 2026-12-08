@@ -115,20 +115,21 @@
                     <span class="text-xs font-medium">Edit</span>
                 </button>
 
-                @if($totalStudents == 0)
+                @if($totalStudents == 0 && !($g->has_student_history ?? false))
                 <button type="button" title="Hapus"
+                    hx-delete="{{ route('admin.students.group.destroy', $g->id) }}"
+                    hx-trigger="confirmed"
+                    hx-target="#class-groups-container"
+                    hx-swap="none"
+                    hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
                     @click="
+                        const btn = $el;
                         ShowConfirm({
                             title: 'Hapus Rombel?',
                             message: 'Yakin ingin menghapus rombel \'{{ addslashes($displayName) }}\'? Tindakan ini tidak dapat dibatalkan.',
                             confirmText: 'Ya, Hapus',
                             cancelText: 'Batal',
-                        }, () => {
-                            htmx.ajax('DELETE', '{{ route('admin.students.group.destroy', $g->id) }}', { 
-                                target: '#class-groups-container', 
-                                swap: 'none' 
-                            });
-                        })
+                        }, () => btn.dispatchEvent(new CustomEvent('confirmed')))
                     "
                     class="flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-error/20 bg-error/5 text-error hover:bg-error/10 transition-all cursor-pointer">
                     <i data-lucide="trash-2" class="size-3.5 pointer-events-none"></i>

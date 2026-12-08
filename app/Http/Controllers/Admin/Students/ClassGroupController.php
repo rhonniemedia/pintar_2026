@@ -110,6 +110,11 @@ class ClassGroupController extends Controller
                     ->tap($memberCondition),
                 'female_students_count'
             )
+            ->selectSub(
+                fn($q) => $q->selectRaw('count(*)')->from($cgsTable)
+                    ->whereColumn("{$cgsTable}.class_group_id", 'acd_class_groups.id'),
+                'has_student_history'
+            )
             ->where('semester_id', $semesterId);
 
         if ($search !== '') {
@@ -292,7 +297,7 @@ class ClassGroupController extends Controller
         $classGroup = ClassGroup::findOrFail($id);
 
         // Keamanan lapis kedua di sisi server: Cek apakah rombel masih punya siswa
-        if ($classGroup->students()->exists()) {
+        if (ClassGroupStudent::where('class_group_id', $classGroup->id)->exists()) {
             return response()->noContent()->header('HX-Trigger', json_encode([
                 'showAlert' => [
                     'icon' => 'error',

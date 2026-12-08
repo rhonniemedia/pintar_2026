@@ -86,6 +86,47 @@
             $inputClass = 'w-full bg-white border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground focus:outline-none focus:border-primary transition-colors placeholder:text-muted-foreground';
             $labelClass = 'block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1.5';
             $errorClass = 'border-error ring-1 ring-error/30';
+            $enumOptions = fn (string $enum) => collect($enum::cases())
+            ->map(fn ($c) => ['value' => $c->value, 'label' => $c->label()])
+            ->values()->all();
+            $staticOptions = fn (array $pairs) => collect($pairs)
+            ->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])
+            ->values()->all();
+
+            $genderOptions = $enumOptions(\App\Enums\Student\Gender::class);
+            $religionOptions = $enumOptions(\App\Enums\Student\Religion::class);
+            $residenceTypeOptions = $enumOptions(\App\Enums\Student\ResidenceType::class);
+            $transportationOptions = $enumOptions(\App\Enums\Student\Transportation::class);
+            $distanceToSchoolOptions = $enumOptions(\App\Enums\Student\DistanceToSchool::class);
+            $educationOptions = $enumOptions(\App\Enums\Student\Education::class);
+            $professionOptions = $enumOptions(\App\Enums\Student\Profession::class);
+            $incomeOptions = $enumOptions(\App\Enums\Student\Income::class);
+            $livingStatusOptions = $enumOptions(\App\Enums\Student\LivingStatus::class);
+            $specialConditionOptions = $enumOptions(\App\Enums\Student\SpecialCondition::class);
+
+            $schoolStatusOptions = $staticOptions(['negeri' => 'Negeri', 'swasta' => 'Swasta']);
+            $bloodTypeOptions = $staticOptions(['A' => 'A', 'B' => 'B', 'AB' => 'AB', 'O' => 'O']);
+            $foodAllergyOptions = $staticOptions([
+            'Susu sapi' => 'Susu sapi (Umumnya pada bayi/anak)',
+            'Telur' => 'Telur (Terutama putih telur)',
+            'Kacang tanah' => 'Kacang tanah (Peanut)',
+            'Kacang pohon' => 'Kacang pohon (Almond, kenari, mete, dll)',
+            'Ikan' => 'Ikan (Tuna, salmon, kakap, dll)',
+            'Makanan laut' => 'Makanan laut (Udang, kepiting, cumi, dll)',
+            'Kedelai' => 'Kedelai (Tahu, tempe, susu kedelai)',
+            'Gandum' => 'Gandum',
+            ]);
+            $postGradOptions = $staticOptions([
+            'bekerja' => 'Bekerja', 'kuliah' => 'Kuliah',
+            'berwirausaha' => 'Berwirausaha', 'belum-menentukan' => 'Belum Menentukan',
+            ]);
+            $workInterestOptions = $staticOptions([
+            'dalam-negeri' => 'Dalam Negeri', 'luar-negeri' => 'Luar Negeri', 'bersedia-keduanya' => 'Bersedia Keduanya',
+            ]);
+            $targetProgramOptions = $staticOptions([
+            'magang' => 'Magang', 'pekerja-profesional' => 'Pekerja Profesional',
+            'ssw' => 'SSW (Specified Skilled Worker)', 'titp' => 'TITP (Technical Intern Training)', 'lainnya' => 'Lainnya',
+            ]);
             @endphp
 
             <div id="edit-modal-scroll-area" class="block p-4 sm:p-6 overflow-y-auto sm:max-h-[60vh] bg-slate-50/30 flex-1 [scrollbar-gutter:stable]">
@@ -137,22 +178,20 @@
                         {{-- Baris 4: Jenis Kelamin & Agama --}}
                         <div>
                             <label class="{{ $labelClass }}">Jenis Kelamin</label>
-                            <select name="gender" class="{{ $inputClass }} @error('gender') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Jenis Kelamin —</option>
-                                @foreach(\App\Enums\Student\Gender::cases() as $option)
-                                <option value="{{ $option->value }}" @selected(old('gender', $student->gender?->value) === $option->value)>{{ $option->label() }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="gender"
+                                :options="$genderOptions"
+                                :value="$student->gender?->value"
+                                placeholder="— Pilih Jenis Kelamin —" />
                             @error('gender') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Agama</label>
-                            <select name="religion" class="{{ $inputClass }} @error('religion') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Agama —</option>
-                                @foreach(\App\Enums\Student\Religion::cases() as $option)
-                                <option value="{{ $option->value }}" @selected(old('religion', $student->vault->religion?->value) === $option->value)>{{ $option->label() }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="religion"
+                                :options="$religionOptions"
+                                :value="$student->vault->religion?->value"
+                                placeholder="— Pilih Agama —" />
                             @error('religion') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
@@ -194,32 +233,29 @@
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Jenis Tempat Tinggal</label>
-                            <select name="residence_type" class="{{ $inputClass }} @error('residence_type') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Jenis Tempat Tinggal —</option>
-                                @foreach(\App\Enums\Student\ResidenceType::cases() as $option)
-                                <option value="{{ $option->value }}" @selected(old('residence_type', $student->residence_type?->value) === $option->value)>{{ $option->label() }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="residence_type"
+                                :options="$residenceTypeOptions"
+                                :value="$student->residence_type?->value"
+                                placeholder="— Pilih Jenis Tempat Tinggal —" />
                             @error('residence_type') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Moda Transportasi</label>
-                            <select name="transportation" class="{{ $inputClass }} @error('transportation') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Moda Transportasi —</option>
-                                @foreach(\App\Enums\Student\Transportation::cases() as $option)
-                                <option value="{{ $option->value }}" @selected(old('transportation', $student->transportation?->value) === $option->value)>{{ $option->label() }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="transportation"
+                                :options="$transportationOptions"
+                                :value="$student->transportation?->value"
+                                placeholder="— Pilih Moda Transportasi —" />
                             @error('transportation') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div class="sm:col-span-2">
                             <label class="{{ $labelClass }}">Jarak ke Sekolah</label>
-                            <select name="distance_to_school" class="{{ $inputClass }} @error('distance_to_school') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Jarak ke Sekolah —</option>
-                                @foreach(\App\Enums\Student\DistanceToSchool::cases() as $option)
-                                <option value="{{ $option->value }}" @selected(old('distance_to_school', $student->distance_to_school?->value) === $option->value)>{{ $option->label() }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="distance_to_school"
+                                :options="$distanceToSchoolOptions"
+                                :value="$student->distance_to_school?->value"
+                                placeholder="— Pilih Jarak ke Sekolah —" />
                             @error('distance_to_school') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                     </div>
@@ -348,12 +384,11 @@
                                 {{-- Baris 3: Pendidikan Terakhir & No Telepon/WA --}}
                                 <div>
                                     <label class="{{ $labelClass }}">Pendidikan Terakhir</label>
-                                    <select name="guardians[{{ $relValue }}][education]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.education') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Pendidikan Terakhir —</option>
-                                        @foreach(\App\Enums\Student\Education::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.education', $guardian?->education?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][education]'"
+                                        :options="$educationOptions"
+                                        :value="$guardian?->education?->value"
+                                        placeholder="— Pilih Pendidikan Terakhir —" />
                                     @error('guardians.'.$relValue.'.education') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                                 <div>
@@ -365,22 +400,20 @@
                                 {{-- Baris 4: Pekerjaan & Rentang Penghasilan --}}
                                 <div>
                                     <label class="{{ $labelClass }}">Pekerjaan</label>
-                                    <select name="guardians[{{ $relValue }}][occupation]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.occupation') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Pekerjaan —</option>
-                                        @foreach(\App\Enums\Student\Profession::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.occupation', $guardian?->occupation?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][occupation]'"
+                                        :options="$professionOptions"
+                                        :value="$guardian?->occupation?->value"
+                                        placeholder="— Pilih Pekerjaan —" />
                                     @error('guardians.'.$relValue.'.occupation') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">Rentang Penghasilan</label>
-                                    <select name="guardians[{{ $relValue }}][income_range]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.income_range') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Rentang Penghasilan —</option>
-                                        @foreach(\App\Enums\Student\Income::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.income_range', $guardian?->income_range?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][income_range]'"
+                                        :options="$incomeOptions"
+                                        :value="$guardian?->income_range?->value"
+                                        placeholder="— Pilih Rentang Penghasilan —" />
                                     @error('guardians.'.$relValue.'.income_range') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -406,11 +439,11 @@
                                 {{-- Baris 2: Status & NIK --}}
                                 <div>
                                     <label class="{{ $labelClass }}">Status Kehidupan @if($isRequired)<span class="text-error">*</span>@endif</label>
-                                    <select name="guardians[{{ $relValue }}][living_status]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.living_status') {{ $errorClass }} @enderror">
-                                        @foreach(\App\Enums\Student\LivingStatus::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.living_status', $guardian?->living_status?->value ?? 'alive') === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][living_status]'"
+                                        :options="$livingStatusOptions"
+                                        :value="$guardian?->living_status?->value ?? 'alive'"
+                                        placeholder="— Pilih Status —" />
                                     @error('guardians.'.$relValue.'.living_status') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                                 <div>
@@ -434,34 +467,31 @@
                                 {{-- Baris 4: Pendidikan & Pekerjaan --}}
                                 <div>
                                     <label class="{{ $labelClass }}">Pendidikan Terakhir</label>
-                                    <select name="guardians[{{ $relValue }}][education]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.education') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Pendidikan Terakhir —</option>
-                                        @foreach(\App\Enums\Student\Education::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.education', $guardian?->education?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][education]'"
+                                        :options="$educationOptions"
+                                        :value="$guardian?->education?->value"
+                                        placeholder="— Pilih Pendidikan Terakhir —" />
                                     @error('guardians.'.$relValue.'.education') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">Pekerjaan</label>
-                                    <select name="guardians[{{ $relValue }}][occupation]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.occupation') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Pekerjaan —</option>
-                                        @foreach(\App\Enums\Student\Profession::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.occupation', $guardian?->occupation?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][occupation]'"
+                                        :options="$professionOptions"
+                                        :value="$guardian?->occupation?->value"
+                                        placeholder="— Pilih Pekerjaan —" />
                                     @error('guardians.'.$relValue.'.occupation') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
                                 {{-- Baris 5: Penghasilan (Full Width) --}}
                                 <div class="sm:col-span-2">
                                     <label class="{{ $labelClass }}">Rentang Penghasilan</label>
-                                    <select name="guardians[{{ $relValue }}][income_range]" class="{{ $inputClass }} @error('guardians.'.$relValue.'.income_range') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Rentang Penghasilan —</option>
-                                        @foreach(\App\Enums\Student\Income::cases() as $option)
-                                        <option value="{{ $option->value }}" @selected(old('guardians.'.$relValue.'.income_range', $guardian?->income_range?->value) === $option->value)>{{ $option->label() }}</option>
-                                        @endforeach
-                                    </select>
+                                    <x-ui.select
+                                        :name="'guardians['.$relValue.'][income_range]'"
+                                        :options="$incomeOptions"
+                                        :value="$guardian?->income_range?->value"
+                                        placeholder="— Pilih Rentang Penghasilan —" />
                                     @error('guardians.'.$relValue.'.income_range') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -517,11 +547,11 @@
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Status Sekolah Asal</label>
-                            <select name="previous_school_status" class="{{ $inputClass }} @error('previous_school_status') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Status —</option>
-                                <option value="negeri" @selected(old('previous_school_status', $student->previous_school_status ?? '') === 'negeri')>Negeri</option>
-                                <option value="swasta" @selected(old('previous_school_status', $student->previous_school_status ?? '') === 'swasta')>Swasta</option>
-                            </select>
+                            <x-ui.select
+                                name="previous_school_status"
+                                :options="$schoolStatusOptions"
+                                :value="old('previous_school_status', $student->previous_school_status ?? '')"
+                                placeholder="— Pilih Status —" />
                             @error('previous_school_status') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
@@ -577,12 +607,11 @@
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">Golongan Darah</label>
-                            <select name="blood_type" class="{{ $inputClass }} @error('blood_type') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Golongan Darah —</option>
-                                @foreach(['A', 'B', 'AB', 'O'] as $bt)
-                                <option value="{{ $bt }}" @selected(old('blood_type', $student->blood_type) === $bt)>{{ $bt }}</option>
-                                @endforeach
-                            </select>
+                            <x-ui.select
+                                name="blood_type"
+                                :options="$bloodTypeOptions"
+                                :value="$student->blood_type"
+                                placeholder="— Pilih Golongan Darah —" />
                             @error('blood_type') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                     </div>
@@ -599,17 +628,11 @@
                         </div>
                         <div x-show="hasFoodAllergy === 'yes'" x-transition.opacity x-cloak class="mt-3">
                             <label class="{{ $labelClass }}">Pilih Jenis Alergi Makanan</label>
-                            <select name="food_allergy" class="{{ $inputClass }} @error('food_allergy') {{ $errorClass }} @enderror">
-                                <option value="">— Pilih Jenis Alergi Makanan —</option>
-                                <option value="Susu sapi" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Susu sapi')>Susu sapi (Umumnya pada bayi/anak)</option>
-                                <option value="Telur" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Telur')>Telur (Terutama putih telur)</option>
-                                <option value="Kacang tanah" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Kacang tanah')>Kacang tanah (Peanut)</option>
-                                <option value="Kacang pohon" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Kacang pohon')>Kacang pohon (Almond, kenari, mete, dll)</option>
-                                <option value="Ikan" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Ikan')>Ikan (Tuna, salmon, kakap, dll)</option>
-                                <option value="Makanan laut" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Makanan laut')>Makanan laut (Udang, kepiting, cumi, dll)</option>
-                                <option value="Kedelai" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Kedelai')>Kedelai (Tahu, tempe, susu kedelai)</option>
-                                <option value="Gandum" @selected(old('food_allergy', $student->food_allergy ?? '') === 'Gandum')>Gandum</option>
-                            </select>
+                            <x-ui.select
+                                name="food_allergy"
+                                :options="$foodAllergyOptions"
+                                :value="$student->food_allergy ?? ''"
+                                placeholder="— Pilih Jenis Alergi Makanan —" />
                             @error('food_allergy') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                     </div>
@@ -629,12 +652,11 @@
                         <div x-show="isSpecial === 'yes'" x-transition.opacity x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
                             <div>
                                 <label class="{{ $labelClass }}">Jenis Kondisi</label>
-                                <select name="special_condition_type" class="{{ $inputClass }} @error('special_condition_type') {{ $errorClass }} @enderror">
-                                    <option value="">— Pilih Jenis Kondisi —</option>
-                                    @foreach(\App\Enums\Student\SpecialCondition::cases() as $option)
-                                    <option value="{{ $option->value }}" @selected(old('special_condition_type', $student->special_condition_type?->value) === $option->value)>{{ $option->label() }}</option>
-                                    @endforeach
-                                </select>
+                                <x-ui.select
+                                    name="special_condition_type"
+                                    :options="$specialConditionOptions"
+                                    :value="$student->special_condition_type?->value"
+                                    placeholder="— Pilih Jenis Kondisi —" />
                                 @error('special_condition_type') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
                             <div class="sm:col-span-2">
@@ -696,13 +718,13 @@
                             {{-- Rencana Setelah Lulus (Selalu Tampil) --}}
                             <div class="sm:col-span-2">
                                 <label class="{{ $labelClass }}">Rencana Setelah Lulus</label>
-                                <select name="post_graduation_plan" x-model="postGradPlan" class="{{ $inputClass }} @error('post_graduation_plan') {{ $errorClass }} @enderror">
-                                    <option value="">— Pilih Rencana —</option>
-                                    <option value="bekerja">Bekerja</option>
-                                    <option value="kuliah">Kuliah</option>
-                                    <option value="berwirausaha">Berwirausaha</option>
-                                    <option value="belum-menentukan">Belum Menentukan</option>
-                                </select>
+                                <div @change="postGradPlan = $event.target.value">
+                                    <x-ui.select
+                                        name="post_graduation_plan"
+                                        :options="$postGradOptions"
+                                        :value="old('post_graduation_plan', $student->post_graduation_plan ?? '')"
+                                        placeholder="— Pilih Rencana —" />
+                                </div>
                                 @error('post_graduation_plan') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                             </div>
 
@@ -714,12 +736,13 @@
                                 {{-- Minat Bekerja --}}
                                 <div class="sm:col-span-2">
                                     <label class="{{ $labelClass }}">Minat Bekerja</label>
-                                    <select name="work_interest" x-model="workInterest" class="{{ $inputClass }} @error('work_interest') {{ $errorClass }} @enderror">
-                                        <option value="">— Pilih Minat Bekerja —</option>
-                                        <option value="dalam-negeri">Dalam Negeri</option>
-                                        <option value="luar-negeri">Luar Negeri</option>
-                                        <option value="bersedia-keduanya">Bersedia Keduanya</option>
-                                    </select>
+                                    <div @change="workInterest = $event.target.value">
+                                        <x-ui.select
+                                            name="work_interest"
+                                            :options="$workInterestOptions"
+                                            :value="old('work_interest', $student->work_interest ?? '')"
+                                            placeholder="— Pilih Minat Bekerja —" />
+                                    </div>
                                     @error('work_interest') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -732,14 +755,11 @@
                                     </div>
                                     <div>
                                         <label class="{{ $labelClass }}">Program yang Diminati</label>
-                                        <select name="target_program" class="{{ $inputClass }} @error('target_program') {{ $errorClass }} @enderror">
-                                            <option value="">— Pilih Program —</option>
-                                            <option value="magang" @selected(old('target_program', $student->target_program ?? '') === 'magang')>Magang</option>
-                                            <option value="pekerja-profesional" @selected(old('target_program', $student->target_program ?? '') === 'pekerja-profesional')>Pekerja Profesional</option>
-                                            <option value="ssw" @selected(old('target_program', $student->target_program ?? '') === 'ssw')>SSW (Specified Skilled Worker)</option>
-                                            <option value="titp" @selected(old('target_program', $student->target_program ?? '') === 'titp')>TITP (Technical Intern Training)</option>
-                                            <option value="lainnya" @selected(old('target_program', $student->target_program ?? '') === 'lainnya')>Lainnya</option>
-                                        </select>
+                                        <x-ui.select
+                                            name="target_program"
+                                            :options="$targetProgramOptions"
+                                            :value="$student->target_program ?? ''"
+                                            placeholder="— Pilih Program —" />
                                         @error('target_program') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                     </div>
                                 </div>

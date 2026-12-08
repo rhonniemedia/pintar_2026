@@ -100,21 +100,22 @@ $femaleStudents = $g->female_students_count ?? 0;
             </button>
 
             {{-- Tombol Hapus: Ditampilkan hanya jika tidak ada siswa --}}
-            @if($totalStudents == 0)
+            @if($totalStudents == 0 && !($g->has_student_history ?? false))
             <button type="button" title="Hapus"
+                hx-delete="{{ route('admin.students.group.destroy', $g->id) }}"
+                hx-trigger="confirmed"
+                hx-target="#class-groups-container"
+                hx-swap="none"
+                hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
                 @click="
-                        ShowConfirm({
-                            title: 'Hapus Rombel?',
-                            message: 'Yakin ingin menghapus rombel \'{{ addslashes($displayName) }}\'? Tindakan ini tidak dapat dibatalkan.',
-                            confirmText: 'Ya, Hapus',
-                            cancelText: 'Batal',
-                        }, () => {
-                            htmx.ajax('DELETE', '{{ route('admin.students.group.destroy', $g->id) }}', { 
-                                target: '#class-groups-container', 
-                                swap: 'none' 
-                            });
-                        })
-                    "
+                    const btn = $el;
+                    ShowConfirm({
+                        title: 'Hapus Rombel?',
+                        message: 'Yakin ingin menghapus rombel \'{{ addslashes($displayName) }}\'? Tindakan ini tidak dapat dibatalkan.',
+                        confirmText: 'Ya, Hapus',
+                        cancelText: 'Batal',
+                    }, () => btn.dispatchEvent(new CustomEvent('confirmed')))
+                "
                 class="flex items-center justify-center size-9 rounded-lg border border-border bg-white text-error hover:bg-error/10 transition-all cursor-pointer shrink-0">
                 <i data-lucide="trash-2" class="size-4 pointer-events-none"></i>
             </button>
