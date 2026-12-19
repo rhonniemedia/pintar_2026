@@ -5,6 +5,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    @include('components.pwa.pwa-head')
+
     <title>Pintar - Masuk</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -509,6 +512,11 @@
                 <a href="mailto:admin@pintar.sch.id" class="text-white/90 font-medium hover:underline">Hubungi administrator</a>
             </p>
         </div>
+
+        <div class="mt-4">
+            @include('components.pwa.pwa-install-button')
+        </div>
+
     </div>
 
     <script>
@@ -519,6 +527,9 @@
             });
         });
     </script>
+
+
+    @include('components.pwa.pwa-script')
 
 </body>
 
