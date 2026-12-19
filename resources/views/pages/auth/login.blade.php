@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    @include('components.pwa.pwa-head')
+    @include('components.pwa.pwa-head', ['themeColor' => '#eef1f7'])
 
     <title>Pintar - Masuk</title>
 
