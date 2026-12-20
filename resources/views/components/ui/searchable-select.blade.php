@@ -3,6 +3,9 @@
 'options' => [],
 'value' => '',
 'placeholder' => '-- Pilih --',
+'emptyText' => 'Belum ada data',
+'noResultsText' => 'Data tidak ditemukan.',
+'required' => false,
 ])
 
 @php
@@ -118,7 +121,7 @@ $hasError = $errors->has($name);
             placeholder="{{ $placeholder }}"
             class="{{ $inputClass }} {{ $hasError ? $errorClass : '' }} pr-10"
             autocomplete="off"
-            required>
+            @if($required) required @endif>
 
         <div class="absolute inset-y-0 right-0 flex items-center px-3.5 pointer-events-none">
             <span class="flex transition-transform duration-200" :class="openDropdown ? 'rotate-180' : ''">
@@ -172,12 +175,12 @@ $hasError = $errors->has($name);
 
                 {{-- Tidak ada data sama sekali --}}
                 <div x-show="options.length === 0" class="px-3 py-3 text-sm text-center text-secondary">
-                    Belum ada data
+                    {{ $emptyText }}
                 </div>
 
                 {{-- Ada data, tapi pencarian tidak cocok --}}
                 <div x-show="options.length > 0 && filteredOptions.length === 0" class="px-3 py-3 text-sm text-center text-secondary">
-                    Data tidak ditemukan.
+                    {{ $noResultsText }}
                 </div>
             </div>
         </div>

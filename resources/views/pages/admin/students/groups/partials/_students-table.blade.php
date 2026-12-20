@@ -1,173 +1,99 @@
 <div id="students-container">
 
+    {{-- Definisi aksi per siswa: satu sumber untuk desktop & mobile --}}
+    @php
+    $buildActions = function ($r) use ($classGroup) {
+    $modal = fn ($url, $swap = 'outerHTML') => ['hx-get' => $url, 'hx-target' => '#modal-container', 'hx-swap' => $swap];
+
+    return [
+    ['label' => 'Data Peserta Didik', 'icon' => 'user', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.personal', $r->id))],
+    ['label' => 'Data Orang Tua', 'icon' => 'users', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.guardian', $r->id))],
+
+    ['label' => 'Edit Data', 'icon' => 'file-pen-line', 'group' => 'Manajemen Data', 'attrs' => $modal(route('admin.students.edit.personal', $r->id))],
+    ['label' => 'Edit Foto', 'icon' => 'camera', 'group' => 'Manajemen Data', 'attrs' => $modal(route('admin.students.edit.photo', $r->id))],
+    ['label' => 'Pindah Kelas', 'icon' => 'arrow-right-left', 'group' => 'Manajemen Data', 'attrs' => $modal(route('admin.students.group.student.move-form', ['classGroup' => $classGroup->id, 'student' => $r->id]), 'innerHTML')],
+
+    ['label' => 'Surat Pernyataan', 'icon' => 'file-signature', 'group' => 'Cetak Dokumen', 'attrs' => $modal(route('admin.students.data.print.statement-modal', $r->id), 'innerHTML')],
+    ['label' => 'Biodata Peserta Didik', 'icon' => 'printer', 'group' => 'Cetak Dokumen', 'attrs' => $modal(route('admin.students.data.print.biodata-modal', $r->id), 'innerHTML')],
+
+    ['label' => 'Hapus Data', 'icon' => 'trash-2', 'group' => 'Hapus', 'variant' => 'danger', 'disabled' => true, 'attrs' => [
+    'hx-delete' => route('admin.students.data.destroy', $r->id),
+    'hx-target' => '#students-container',
+    'hx-select' => '#students-container',
+    'hx-swap' => 'outerHTML',
+    'hx-confirm' => "Yakin ingin menghapus data {$r->name}? Tindakan ini tidak dapat dibatalkan.",
+    ]],
+    ];
+    };
+    @endphp
+
     {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <div class="hidden lg:block overflow-x-auto">
-        <table class="w-full min-w-[880px] text-left border-collapse">
-            <colgroup>
-                <col style="width:32%">
-                <col style="width:30%">
-                <col style="width:30%">
-                <col style="width:8%">
-            </colgroup>
-            <thead>
-                <tr class="border-b border-border">
-                    <th class="px-5 py-3 text-sm font-bold text-secondary">Peserta Didik <br><span class="text-[11px] font-normal">Nama | NIK</span></th>
-                    <th class="px-5 py-3 text-sm font-bold text-secondary">Kelahiran <br><span class="text-[11px] font-normal">Tempat | Tanggal</span></th>
-                    <th class="px-5 py-3 text-sm font-bold text-secondary">Nomor Induk Siswa <br><span class="text-[11px] font-normal">NIS | NISN</span></th>
-                    <th class="px-5 py-3 text-sm font-bold text-secondary">Aksi <br><span class="text-[11px] font-normal">Edit | Move</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($students as $r)
-                @php
-                $nik = $r->vault->nik_encrypted ?? '-';
-                $tempatLahir = $r->vault->pob_encrypted ?? '-';
-                $rawDob = $r->vault->dob_encrypted ?? null;
-                $tanggalLahir = ($rawDob && $rawDob !== '-') ? $rawDob : null;
-                $nisn = $r->vault->nisn_encrypted ?? '-';
+    <x-ui.table>
+        <thead>
+            <tr class="border-b border-border">
+                <x-ui.table.th width="w-[30%]" sub="Nama | NIK">Peserta Didik</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="Tempat | Tanggal">Kelahiran</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="NIS | NISN">Nomor Induk Siswa</x-ui.table.th>
+                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($students as $r)
+            @php
+            $nik = $r->vault->nik_encrypted ?? '-';
+            $tempatLahir = $r->vault->pob_encrypted ?? '-';
+            $rawDob = $r->vault->dob_encrypted ?? null;
+            $tanggalLahir = ($rawDob && $rawDob !== '-') ? $rawDob : null;
+            $nisn = $r->vault->nisn_encrypted ?? '-';
 
-                $initials = strtoupper(substr($r->name, 0, 2));
-                $colors = ['linear-gradient(135deg,#FF1443,#FF6B6B)', 'linear-gradient(135deg,#3B82F6,#93C5FD)', 'linear-gradient(135deg,#F59E0B,#FCD34D)', 'linear-gradient(135deg,#8B5CF6,#A78BFA)'];
-                $color = $colors[$loop->index % 4];
-                @endphp
+            $tanggalLahirFormatted = '-';
+            if (!empty($tanggalLahir) && $tanggalLahir !== '-') {
+            try {
+            $tanggalLahirFormatted = \Carbon\Carbon::parse($tanggalLahir)->translatedFormat('d F Y');
+            } catch (\Throwable $e) {
+            $tanggalLahirFormatted = '-';
+            }
+            }
+            @endphp
 
-                <tr id="row-student-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
-                    <td class="px-5 py-4">
-                        <div class="flex items-center gap-3">
-                            <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
-                            <div class="min-w-0">
-                                <div class="font-semibold text-foreground text-sm truncate">
-                                    {{ $r->name }}
-                                </div>
-                                <div class="text-xs text-secondary truncate">
-                                    {{ $nik }}
-                                </div>
-                            </div>
+            <tr id="row-student-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
+                <x-ui.table.td>
+                    <div class="flex items-center gap-3">
+                        <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
+                        <div class="min-w-0 flex-1">
+                            <x-ui.table.text :text="$r->name" class="font-semibold text-foreground text-sm" />
+                            <x-ui.table.text :text="$nik" class="text-xs text-secondary" />
                         </div>
-                    </td>
+                    </div>
+                </x-ui.table.td>
 
-                    <td class="px-5 py-4 text-sm">
-                        <div class="font-semibold text-foreground truncate">{{ $tempatLahir ?? '-' }}</div>
-                        <div class="text-xs text-secondary mt-0.5 flex items-center gap-1.5 overflow-hidden">
-                            <i data-lucide="calendar" class="size-3.5 shrink-0"></i>
-                            @php
-                            $tanggalLahirFormatted = '-';
-                            if (!empty($tanggalLahir) && $tanggalLahir !== '-') {
-                            try {
-                            $tanggalLahirFormatted = \Carbon\Carbon::parse($tanggalLahir)->translatedFormat('d F Y');
-                            } catch (\Throwable $e) {
-                            $tanggalLahirFormatted = '-';
-                            }
-                            }
-                            @endphp
-                            <span class="truncate">{{ $tanggalLahirFormatted }}</span>
-                        </div>
-                    </td>
+                <x-ui.table.td class="text-sm">
+                    <x-ui.table.text :text="$tempatLahir" class="font-semibold text-foreground" />
+                    <div class="text-xs text-secondary mt-0.5 flex items-center gap-1.5">
+                        <i data-lucide="calendar" class="size-3.5 shrink-0"></i>
+                        <span class="truncate">{{ $tanggalLahirFormatted }}</span>
+                    </div>
+                </x-ui.table.td>
 
-                    <td class="px-5 py-4">
-                        <div class="flex items-center gap-2">
-                            <span class="inline-block w-24 text-center px-3 py-1.5 rounded-md bg-teal-500/10 text-teal-700 text-xs font-bold whitespace-nowrap">{{ $r->nis ?? '-' }}</span>
-                            <span class="px-3 py-1.5 rounded-md bg-warning/10 text-warning-dark text-xs font-bold whitespace-nowrap">{{ $nisn }}</span>
-                        </div>
-                    </td>
+                <x-ui.table.td>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-24 shrink-0 text-center px-3 py-1.5 rounded-md bg-teal-500/10 text-teal-700 text-xs font-bold whitespace-nowrap">{{ $r->nis ?? '-' }}</span>
+                        <span class="px-3 py-1.5 rounded-md bg-warning/10 text-warning-dark text-xs font-bold whitespace-nowrap">{{ $nisn }}</span>
+                    </div>
+                </x-ui.table.td>
 
-                    <td class="px-5 py-4">
-                        <div class="flex items-center gap-2">
-                            <div
-                                x-data="{
-                                    open: false,
-                                    menuX: 0,
-                                    menuY: 0,
-                                    toggle() {
-                                        if (this.open) { this.open = false; return; }
-                                        this.open = true;
-                                        this.$nextTick(() => {
-                                            const btn = this.$refs.button.getBoundingClientRect();
-                                            const menu = this.$refs.menu.getBoundingClientRect();
-                                            const spaceBelow = window.innerHeight - btn.bottom;
-                                            const spaceAbove = btn.top;
-                                            const dropUp = spaceBelow < menu.height && spaceAbove > menu.height;
-                                            this.menuX = btn.right - menu.width;
-                                            this.menuY = dropUp ? (btn.top - menu.height - 4) : (btn.bottom + 4);
-                                        });
-                                    }
-                                }"
-                                @click.outside="open = false"
-                                @scroll.window="open = false"
-                                @resize.window="open = false"
-                                class="relative inline-block text-left">
-
-                                <button x-ref="button" type="button" @click="toggle()" title="Aksi"
-                                    class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all focus:outline-none cursor-pointer whitespace-nowrap">
-                                    <span class="text-sm font-medium">Aksi</span>
-                                    <i data-lucide="chevron-down" class="size-4 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
-                                </button>
-
-                                <div x-ref="menu" x-show="open" x-cloak
-                                    x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                                    :style="`top: ${menuY}px; left: ${menuX}px;`"
-                                    class="fixed z-[9999] w-56 rounded-xl border border-border bg-white shadow-xl py-3 flex flex-col text-left origin-top-right">
-
-                                    <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Detail</p>
-                                    <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                                        <i data-lucide="user" class="size-4 text-secondary pointer-events-none"></i> Data Peserta Didik
-                                    </button>
-                                    <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.guardian', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                                        <i data-lucide="users" class="size-4 text-secondary pointer-events-none"></i> Data Orang Tua
-                                    </button>
-
-                                    <div class="my-2 border-t border-border"></div>
-
-                                    <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Manajemen Data</p>
-                                    <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                                        <i data-lucide="file-pen-line" class="size-4 text-secondary pointer-events-none"></i> Edit Data
-                                    </button>
-                                    <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.photo', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                                        <i data-lucide="camera" class="size-4 text-secondary pointer-events-none"></i> Edit Foto
-                                    </button>
-                                    <button type="button" @click="open = false" hx-get="{{ route('admin.students.group.student.move-form', ['classGroup' => $classGroup->id, 'student' => $r->id]) }}" hx-target="#modal-container" hx-swap="innerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                                        <i data-lucide="arrow-right-left" class="size-4 text-secondary pointer-events-none"></i> Pindah Kelas
-                                    </button>
-
-                                    {{-- TAMBAHAN MENU CETAK --}}
-                                    <div class="my-2 border-t border-border"></div>
-                                    <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Cetak Dokumen</p>
-
-                                    {{-- Tombol Cetak Surat Pernyataan --}}
-                                    <button type="button" @click="open = false"
-                                        hx-get="{{ route('admin.students.data.print.statement-modal', $r->id) }}"
-                                        hx-target="#modal-container"
-                                        hx-swap="innerHTML"
-                                        class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-[calc(100%-1rem)]">
-                                        <i data-lucide="file-signature" class="size-4 text-secondary pointer-events-none shrink-0"></i> Surat Pernyataan
-                                    </button>
-
-                                    {{-- Tombol Cetak Biodata (Siapkan rutenya nanti) --}}
-                                    <button type="button" @click="open = false"
-                                        hx-get="{{ route('admin.students.data.print.biodata-modal', $r->id) }}"
-                                        hx-target="#modal-container"
-                                        hx-swap="innerHTML"
-                                        class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-[calc(100%-1rem)]">
-                                        <i data-lucide="printer" class="size-4 text-secondary pointer-events-none shrink-0"></i> Biodata Peserta Didik
-                                    </button>
-                                    {{-- AKHIR TAMBAHAN --}}
-
-                                    <button type="button" disabled hx-delete="{{ route('admin.students.data.destroy', $r->id) }}" hx-target="#students-container" hx-select="#students-container" hx-swap="outerHTML" hx-confirm="Yakin ingin menghapus data {{ $r->name }}? Tindakan ini tidak dapat dibatalkan." class="flex items-center gap-2 mx-2 px-3 py-2 mt-1 rounded-lg text-sm text-error opacity-50 cursor-not-allowed text-left border-t border-border pt-2 rounded-t-none">
-                                        <i data-lucide="trash-2" class="size-4 pointer-events-none"></i> Hapus Data
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="4" class="px-5 py-10 text-center text-sm text-secondary">Belum ada data siswa.</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                {{-- Dropdown fixed + drop-up otomatis, tidak terpotong overflow-hidden --}}
+                <x-ui.table.td>
+                    <x-ui.table.actions :actions="$buildActions($r)" />
+                </x-ui.table.td>
+            </tr>
+            @empty
+            <tr>
+                <td colspan="4" class="px-5 py-10 text-center text-sm text-secondary">Belum ada data siswa.</td>
+            </tr>
+            @endforelse
+        </tbody>
+    </x-ui.table>
 
     {{-- ============ 2. MOBILE CARDS ============ --}}
     <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
@@ -234,93 +160,9 @@
                 </div>
             </div>
 
-            {{-- Bagian Bawah: Dropdown Aksi --}}
+            {{-- Bagian Bawah: Aksi (komponen yang sama dengan desktop, tombol berlabel) --}}
             <div class="mt-3 flex justify-end">
-                <div x-data="{
-                        open: false,
-                        menuX: 0,
-                        menuY: 0,
-                        toggle() {
-                            if (this.open) { this.open = false; return; }
-                            this.open = true;
-                            this.$nextTick(() => {
-                                const btn = this.$refs.button.getBoundingClientRect();
-                                const menu = this.$refs.menu.getBoundingClientRect();
-                                const spaceBelow = window.innerHeight - btn.bottom;
-                                const spaceAbove = btn.top;
-                                const dropUp = spaceBelow < menu.height && spaceAbove > menu.height;
-                                this.menuX = btn.right - menu.width;
-                                this.menuY = dropUp ? (btn.top - menu.height - 4) : (btn.bottom + 4);
-                            });
-                        }
-                    }"
-                    @click.outside="open = false"
-                    @scroll.window="open = false"
-                    @resize.window="open = false"
-                    class="relative inline-block text-left">
-
-                    <button x-ref="button" type="button" @click="toggle()" title="Aksi"
-                        class="inline-flex items-center gap-2 h-8 px-3 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all focus:outline-none cursor-pointer whitespace-nowrap">
-                        <span class="text-xs font-medium">Aksi</span>
-                        <i data-lucide="chevron-down" class="size-3 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
-                    </button>
-
-                    <div x-ref="menu" x-show="open" x-cloak
-                        x-transition:enter="transition ease-out duration-100" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95"
-                        :style="`top: ${menuY}px; left: ${menuX}px;`"
-                        class="fixed z-[9999] w-56 rounded-xl border border-border bg-white shadow-xl py-3 flex flex-col text-left origin-top-right">
-
-                        <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Detail</p>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="user" class="size-4 text-secondary pointer-events-none"></i> Data Peserta Didik
-                        </button>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.guardian', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="users" class="size-4 text-secondary pointer-events-none"></i> Data Orang Tua
-                        </button>
-
-                        <div class="my-2 border-t border-border"></div>
-
-                        <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Manajemen Data</p>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="file-pen-line" class="size-4 text-secondary pointer-events-none"></i> Edit Data
-                        </button>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.photo', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="camera" class="size-4 text-secondary pointer-events-none"></i> Edit Foto
-                        </button>
-
-                        <!-- Pindah Kelas -->
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.group.student.move-form', ['classGroup' => $classGroup->id, 'student' => $r->id]) }}" hx-target="#modal-container" hx-swap="innerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="arrow-right-left" class="size-4 text-secondary pointer-events-none"></i> Pindah Kelas
-                        </button>
-
-                        {{-- TAMBAHAN MENU CETAK (MOBILE) --}}
-                        <div class="my-2 border-t border-border"></div>
-                        <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Cetak Dokumen</p>
-
-                        {{-- Tombol Cetak Surat Pernyataan --}}
-                        <button type="button" @click="open = false"
-                            hx-get="{{ route('admin.students.data.print.statement-modal', $r->id) }}"
-                            hx-target="#modal-container"
-                            hx-swap="innerHTML"
-                            class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-[calc(100%-1rem)]">
-                            <i data-lucide="file-signature" class="size-4 text-secondary pointer-events-none shrink-0"></i> Surat Pernyataan
-                        </button>
-
-                        {{-- Tombol Cetak Biodata (Siapkan rutenya nanti) --}}
-                        <button type="button" @click="open = false"
-                            hx-get="{{ route('admin.students.data.print.biodata-modal', $r->id) }}"
-                            hx-target="#modal-container"
-                            hx-swap="innerHTML"
-                            class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left w-[calc(100%-1rem)]">
-                            <i data-lucide="printer" class="size-4 text-secondary pointer-events-none shrink-0"></i> Biodata Peserta Didik
-                        </button>
-                        {{-- AKHIR TAMBAHAN --}}
-
-                        <button type="button" disabled hx-delete="{{ route('admin.students.data.destroy', $r->id) }}" hx-target="#students-container" hx-select="#students-container" hx-swap="outerHTML" hx-confirm="Yakin ingin menghapus data {{ $r->name }}? Tindakan ini tidak dapat dibatalkan." class="flex items-center gap-2 mx-2 px-3 py-2 mt-1 rounded-lg text-sm text-error opacity-50 cursor-not-allowed text-left border-t border-border pt-2 rounded-t-none">
-                            <i data-lucide="trash-2" class="size-4 pointer-events-none"></i> Hapus Data
-                        </button>
-                    </div>
-                </div>
+                <x-ui.table.actions :actions="$buildActions($r)" :labeled="true" />
             </div>
 
         </div>
@@ -353,9 +195,7 @@
                 block: 'center'
             });
 
-            const highlightClasses = row ?
-                ['bg-primary/10'] :
-                ['ring-2', 'ring-primary', 'rounded-xl', 'bg-primary/5'];
+            const highlightClasses = row ? ['bg-primary/10'] : ['ring-2', 'ring-primary', 'rounded-xl', 'bg-primary/5'];
 
             target.classList.add(...highlightClasses, 'transition-colors', 'duration-700');
 

@@ -14,9 +14,12 @@
         <div>
             <p class="font-bold text-3xl text-foreground">{{ number_format($data->stats->total_active_students) }}</p>
             <p class="text-sm text-secondary mt-0.5">Total Peserta Didik Aktif</p>
-            <p class="text-xs text-secondary mt-1.5 flex items-center gap-1">
-                <i data-lucide="calendar" class="size-3"></i>Tahun Ajaran {{ $data->academic_year->name }}
-            </p>
+            <div class="flex items-center gap-2 sm:gap-3 mt-1.5">
+                <span class="inline-flex items-center gap-1 text-[11px] text-secondary" title="Tahun Ajaran">
+                    <i data-lucide="calendar" class="size-3.5 text-primary shrink-0"></i>
+                    <span class="font-medium text-primary">{{ $data->academic_year->name }}</span>
+                </span>
+            </div>
         </div>
     </div>
 

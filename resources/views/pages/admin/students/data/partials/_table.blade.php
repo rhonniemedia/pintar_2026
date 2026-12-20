@@ -5,47 +5,31 @@
     hx-swap="outerHTML">
 
     {{-- ============ 1. DESKTOP TABLE (lg ke atas) ============ --}}
-    <div class="hidden lg:block overflow-x-auto">
-        <table class="w-full text-left">
-            <thead>
-                <tr class="border-b border-border">
-                    <th class="w-[32%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">
-                        Peserta Didik
-                        <div class="text-[11px] font-normal normal-case">Nama | Jenis Kelamin</div>
-                    </th>
-
-                    <th class="w-[30%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">
-                        Nomor Induk Siswa
-                        <div class="text-[11px] font-normal normal-case">NIS | NISN</div>
-                    </th>
-
-                    <th class="w-[30%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">
-                        Rombongan Belajar
-                        <div class="text-[11px] font-normal normal-case">Rombel | Jurusan</div>
-                    </th>
-
-                    <th class="w-[8%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">
-                        Aksi
-                        <div class="text-[11px] font-normal normal-case">Detil | Edit</div>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($students as $r)
-                @include('pages.admin.students.data.partials._row-student', ['r' => $r])
-                @empty
-                <tr>
-                    <td colspan="4" class="px-4 py-16 text-center text-secondary">
-                        <div class="flex flex-col items-center gap-3">
-                            <i data-lucide="inbox" class="size-10 text-border"></i>
-                            <p class="font-medium">Tidak ada data siswa ditemukan</p>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+    <x-ui.table>
+        <thead>
+            <tr class="border-b border-border">
+                <x-ui.table.th width="w-[30%]" sub="Nama | Jenis Kelamin">Peserta Didik</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="NIS | NISN">Nomor Induk Siswa</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="Rombel | Jurusan">Rombongan Belajar</x-ui.table.th>
+                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($students as $r)
+            @include('pages.admin.students.data.partials._row-student', ['r' => $r])
+            @empty
+            <tr>
+                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
+                <td colspan="4" class="px-4 py-16 text-center text-secondary">
+                    <div class="flex flex-col items-center gap-3">
+                        <i data-lucide="inbox" class="size-10 text-border"></i>
+                        <p class="font-medium">Tidak ada data siswa ditemukan</p>
+                    </div>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </x-ui.table>
 
     {{-- ============ 2. MOBILE CARDS (di bawah lg) ============ --}}
     {{-- Margin negatif (-mx-5) menembus padding kotak putih pembungkus di index --}}
@@ -113,80 +97,9 @@
                 </div>
             </div>
 
-            {{-- Bagian Bawah: Dropdown Aksi Alpine.js (Di-copy utuh agar kalkulasi Y akurat) --}}
+            {{-- Bagian Bawah: Aksi (komponen yang sama dengan desktop, tombol berlabel) --}}
             <div class="mt-3 flex justify-end">
-                <div x-data="{
-                        open: false,
-                        menuX: 0,
-                        menuY: 0,
-                        toggle() {
-                            if (this.open) {
-                                this.open = false;
-                                return;
-                            }
-                            this.open = true;
-                            this.$nextTick(() => {
-                                const btn = this.$refs.button.getBoundingClientRect();
-                                const menu = this.$refs.menu.getBoundingClientRect();
-                                const spaceBelow = window.innerHeight - btn.bottom;
-                                const spaceAbove = btn.top;
-                                
-                                const dropUp = spaceBelow < menu.height && spaceAbove > menu.height;
-                                
-                                this.menuX = btn.right - menu.width;
-                                this.menuY = dropUp ? (btn.top - menu.height - 4) : (btn.bottom + 4);
-                            });
-                        }
-                    }"
-                    @click.outside="open = false"
-                    @scroll.window="open = false"
-                    @resize.window="open = false"
-                    class="relative inline-block text-left">
-
-                    <button x-ref="button" type="button" @click="toggle()" title="Aksi"
-                        class="inline-flex items-center gap-2 h-8 px-3 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all focus:outline-none cursor-pointer whitespace-nowrap">
-                        <span class="text-xs font-medium">Aksi</span>
-                        <i data-lucide="chevron-down" class="size-3 transition-transform duration-200" :class="{ 'rotate-180': open }"></i>
-                    </button>
-
-                    <div x-ref="menu" x-show="open" x-cloak
-                        x-transition:enter="transition ease-out duration-100"
-                        x-transition:enter-start="opacity-0 scale-95"
-                        x-transition:enter-end="opacity-100 scale-100"
-                        x-transition:leave="transition ease-in duration-75"
-                        x-transition:leave-start="opacity-100 scale-100"
-                        x-transition:leave-end="opacity-0 scale-95"
-                        :style="`top: ${menuY}px; left: ${menuX}px;`"
-                        class="fixed z-[9999] w-56 rounded-xl border border-border bg-white shadow-lg py-3 flex flex-col text-left origin-top-right">
-
-                        <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">Detail</p>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="user" class="size-4 text-secondary pointer-events-none"></i> Data Peserta Didik
-                        </button>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.detail.guardian', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="users" class="size-4 text-secondary pointer-events-none"></i> Data Orang Tua
-                        </button>
-
-                        <div class="my-2 border-t border-border"></div>
-
-                        <p class="px-4 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
-                            {{ $rombel !== '-' ? 'Edit & Delete' : 'Hapus' }}
-                        </p>
-
-                        @if($rombel !== '-')
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.personal', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="file-pen-line" class="size-4 text-secondary pointer-events-none"></i> Edit Data
-                        </button>
-                        <button type="button" @click="open = false" hx-get="{{ route('admin.students.edit.photo', $r->id) }}" hx-target="#modal-container" hx-swap="outerHTML" class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-foreground hover:bg-muted transition-colors cursor-pointer text-left">
-                            <i data-lucide="camera" class="size-4 text-secondary pointer-events-none"></i> Edit Foto
-                        </button>
-                        @endif
-
-                        <button type="button" disabled hx-delete="{{ route('admin.students.data.destroy', $r->id) }}" hx-target="#students-container" hx-select="#students-container" hx-swap="outerHTML" hx-confirm="Yakin ingin menghapus data {{ $r->name }}? Tindakan ini tidak dapat dibatalkan." class="flex items-center gap-2 mx-2 px-3 py-2 rounded-lg text-sm text-error opacity-50 cursor-not-allowed text-left">
-                            <i data-lucide="trash-2" class="size-4 pointer-events-none"></i> Hapus Data
-                        </button>
-                    </div>
-                </div>
+                @include('pages.admin.students.data.partials._row-actions', ['r' => $r, 'rombel' => $rombel, 'labeled' => true])
             </div>
 
         </div>
@@ -220,9 +133,7 @@
                 block: 'center'
             });
 
-            const highlightClasses = row ?
-                ['bg-primary/10'] :
-                ['ring-2', 'ring-primary', 'rounded-xl', 'bg-primary/5'];
+            const highlightClasses = row ? ['bg-primary/10'] : ['ring-2', 'ring-primary', 'rounded-xl', 'bg-primary/5'];
 
             target.classList.add(...highlightClasses, 'transition-colors', 'duration-700');
 

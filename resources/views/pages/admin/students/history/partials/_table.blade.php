@@ -2,53 +2,37 @@
 <div id="students-history-container">
 
     {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <div class="hidden lg:block overflow-x-auto pb-4 custom-scrollbar">
-        <table class="w-full text-left min-w-[800px]">
-            <thead>
-                <tr class="border-b border-border bg-slate-50/50">
-                    <th class="w-[32%] px-5 py-3.5 text-sm font-bold text-secondary tracking-wider">
-                        Peserta Didik
-                        <div class="text-[11px] font-normal normal-case mt-0.5 opacity-80">Nama | Jenis Kelamin</div>
-                    </th>
-
-                    <th class="w-[26%] px-5 py-3.5 text-sm font-bold text-secondary tracking-wider">
-                        Nomor Induk Siswa
-                        <div class="text-[11px] font-normal normal-case mt-0.5 opacity-80">NIS | NISN</div>
-                    </th>
-
-                    <th class="w-[26%] px-5 py-3.5 text-sm font-bold text-secondary tracking-wider">
-                        Rombongan Belajar
-                        <div class="text-[11px] font-normal normal-case mt-0.5 opacity-80">Rombel | Jurusan</div>
-                    </th>
-
-                    <th class="w-[16%] px-5 py-3.5 text-sm font-bold text-secondary tracking-wider">
-                        Keluar
-                        <div class="text-[11px] font-normal normal-case mt-0.5 opacity-80">Alasan | Tanggal</div>
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($students as $r)
-                {{-- Memanggil row khusus desktop --}}
-                @include('pages.admin.students.history.partials._row-student', ['r' => $r])
-                @empty
-                <tr>
-                    <td colspan="4" class="px-4 py-16 text-center">
-                        <div class="flex flex-col items-center justify-center gap-3 text-secondary">
-                            <div class="size-16 rounded-full bg-slate-100 flex items-center justify-center">
-                                <i data-lucide="inbox" class="size-8 text-slate-400"></i>
-                            </div>
-                            <div>
-                                <p class="font-bold text-foreground text-base">Riwayat Kosong</p>
-                                <p class="text-sm mt-0.5">Tidak ada riwayat peserta didik yang ditemukan.</p>
-                            </div>
+    <x-ui.table>
+        <thead>
+            <tr class="border-b border-border bg-slate-50/50">
+                <x-ui.table.th width="w-[30%]" sub="Nama | Jenis Kelamin">Peserta Didik</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="NIS | NISN">Nomor Induk Siswa</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="Rombel | Alasan & Tanggal">Keluar</x-ui.table.th>
+                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($students as $r)
+            {{-- Memanggil row khusus desktop --}}
+            @include('pages.admin.students.history.partials._row-student', ['r' => $r])
+            @empty
+            <tr>
+                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
+                <td colspan="4" class="px-4 py-16 text-center">
+                    <div class="flex flex-col items-center justify-center gap-3 text-secondary">
+                        <div class="size-16 rounded-full bg-slate-100 flex items-center justify-center">
+                            <i data-lucide="inbox" class="size-8 text-slate-400"></i>
                         </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                        <div>
+                            <p class="font-bold text-foreground text-base">Riwayat Kosong</p>
+                            <p class="text-sm mt-0.5">Tidak ada riwayat peserta didik yang ditemukan.</p>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </x-ui.table>
 
     {{-- ============ 2. MOBILE CARDS ============ --}}
     <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">

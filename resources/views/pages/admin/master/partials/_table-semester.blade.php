@@ -5,78 +5,76 @@
     hx-swap="outerHTML">
 
     {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <div class="hidden lg:block overflow-x-auto pb-2 custom-scrollbar">
-        <table class="w-full text-left min-w-[800px]">
-            <thead>
-                <tr class="border-b border-border bg-gray-50/30">
-                    <th class="w-[32%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">Kode Semester</th>
-                    <th class="w-[30%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">Tipe & Tahun Ajaran</th>
-                    <th class="w-[30%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">Status</th>
-                    <th class="w-[8%] px-4 py-3 text-sm font-bold text-secondary tracking-wider">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($data as $r)
-                <tr id="row-sem-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
-                    <td class="px-4 py-4">
-                        <div class="font-semibold text-foreground text-sm font-mono bg-muted inline-block px-2 py-1 rounded">{{ $r->code }}</div>
-                    </td>
+    <x-ui.table>
+        <thead>
+            <tr class="border-b border-border bg-gray-50/30">
+                <x-ui.table.th width="w-[30%]">Kode Semester</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]">Tipe & Tahun Ajaran</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]">Status</x-ui.table.th>
+                <x-ui.table.th width="w-[10%]">Aksi</x-ui.table.th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($data as $r)
+            <tr id="row-sem-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
+                <x-ui.table.td>
+                    <x-ui.table.text :text="$r->code" class="inline-block max-w-full align-top font-semibold text-foreground text-sm font-mono bg-muted px-2 py-1 rounded" />
+                </x-ui.table.td>
 
-                    <td class="px-4 py-4">
-                        <div class="font-semibold text-foreground text-sm capitalize">
-                            Semester {{ $r->type === 'odd' ? 'Ganjil' : 'Genap' }}
-                        </div>
-                        <div class="text-xs text-secondary mt-0.5">TA: {{ $r->academicYear->name ?? '-' }}</div>
-                    </td>
+                <x-ui.table.td>
+                    <x-ui.table.text :text="'Semester ' . ($r->type === 'odd' ? 'Ganjil' : 'Genap')" class="font-semibold text-foreground text-sm capitalize" />
+                    <x-ui.table.text :text="'TA: ' . ($r->academicYear->name ?? '-')" class="text-xs text-secondary mt-0.5" />
+                </x-ui.table.td>
 
-                    <td class="px-4 py-4">
-                        @if($r->status === 'active')
-                        <span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold border border-emerald-500/20">Aktif</span>
-                        @else
-                        <span class="px-2 py-1 rounded-md bg-slate-500/10 text-slate-700 text-xs font-bold border border-slate-500/20">Tidak Aktif</span>
-                        @endif
-                    </td>
+                <x-ui.table.td>
+                    @if($r->status === 'active')
+                    <span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold border border-emerald-500/20">Aktif</span>
+                    @else
+                    <span class="px-2 py-1 rounded-md bg-slate-500/10 text-slate-700 text-xs font-bold border border-slate-500/20">Tidak Aktif</span>
+                    @endif
+                </x-ui.table.td>
 
-                    <td class="px-4 py-4">
-                        <div class="flex items-center gap-2" x-data="{}">
-                            <button type="button" title="Edit"
-                                hx-get="{{ route('admin.master-data.semester.edit', $r->id) }}"
-                                hx-target="#modal-form-container"
-                                hx-swap="innerHTML"
-                                class="inline-flex items-center justify-center size-8 rounded-lg border border-border bg-white text-secondary hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-all cursor-pointer">
-                                <i data-lucide="pencil" class="size-4 pointer-events-none"></i>
-                            </button>
-
-                            <button type="button" title="Hapus"
-                                @click="
-                                    ShowConfirm({
-                                        title: 'Hapus Semester?',
-                                        message: 'Data semester \'{{ addslashes($r->code) }}\' akan dihapus permanen dan tidak dapat dikembalikan.',
-                                        confirmText: 'Ya, Hapus',
-                                        cancelText: 'Batal',
-                                    }, () => {
-                                        htmx.ajax('DELETE', '{{ route('admin.master-data.semester.destroy', $r->id) }}', { target: '#master-data-container', swap: 'none' });
-                                    })
-                                "
-                                class="inline-flex items-center justify-center size-8 rounded-lg border border-border bg-white text-secondary hover:bg-error/10 hover:text-error hover:border-error/30 transition-all cursor-pointer">
-                                <i data-lucide="trash-2" class="size-4 pointer-events-none"></i>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="4" class="px-4 py-16 text-center text-secondary">
-                        <div class="flex flex-col items-center gap-3">
-                            <i data-lucide="inbox" class="size-10 text-border"></i>
-                            <p class="font-medium">Tidak ada data semester</p>
-                        </div>
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+                {{-- :visible="true" agar dropdown (jika aksi > 2) tidak terpotong --}}
+                <x-ui.table.td :visible="true">
+                    @php
+                    $actions = [
+                    [
+                    'label' => 'Edit',
+                    'icon' => 'pencil',
+                    'attrs' => [
+                    'hx-get' => route('admin.master-data.semester.edit', $r->id),
+                    'hx-target' => '#modal-form-container',
+                    'hx-swap' => 'innerHTML',
+                    ],
+                    ],
+                    [
+                    'label' => 'Hapus',
+                    'icon' => 'trash-2',
+                    'variant' => 'danger',
+                    'confirm' => [
+                    'title' => 'Hapus Semester?',
+                    'message' => "Data semester '{$r->code}' akan dihapus permanen dan tidak dapat dikembalikan.",
+                    'url' => route('admin.master-data.semester.destroy', $r->id),
+                    ],
+                    ],
+                    ];
+                    @endphp
+                    <x-ui.table.actions :actions="$actions" />
+                </x-ui.table.td>
+            </tr>
+            @empty
+            <tr>
+                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
+                <td colspan="4" class="px-4 py-16 text-center text-secondary">
+                    <div class="flex flex-col items-center gap-3">
+                        <i data-lucide="inbox" class="size-10 text-border"></i>
+                        <p class="font-medium">Tidak ada data semester</p>
+                    </div>
+                </td>
+            </tr>
+            @endforelse
+        </tbody>
+    </x-ui.table>
 
     {{-- ============ 2. MOBILE CARDS ============ --}}
     <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">

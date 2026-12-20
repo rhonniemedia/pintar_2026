@@ -4,9 +4,6 @@ $gradeLabel = $grades[$g->grade_level] ?? $g->grade_level;
 $concentrationName = $g->concentration->name ?? '-';
 $displayName = $g->name ?: trim("{$gradeLabel} {$concentrationName} {$g->group_number}");
 
-$colors = ['linear-gradient(135deg,#10B981,#6EE7B7)', 'linear-gradient(135deg,#3B82F6,#93C5FD)', 'linear-gradient(135deg,#F59E0B,#FCD34D)', 'linear-gradient(135deg,#8B5CF6,#A78BFA)'];
-$color = $colors[isset($loop) ? ($loop->index % 4) : 0];
-
 $homeroomName = $g->homeroomTeacher->name_with_title ?? null;
 $totalStudents = $g->total_students_count ?? 0;
 $maleStudents = $g->male_students_count ?? 0;
@@ -14,7 +11,8 @@ $femaleStudents = $g->female_students_count ?? 0;
 @endphp
 
 <tr id="row-class-group-{{ $g->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
-    <td class="px-5 py-4 min-w-[260px]">
+    {{-- Kolom Rombel --}}
+    <x-ui.table.td>
         <a href="{{ route('admin.students.group.show', $g->id) }}" class="flex items-center gap-3 group transition-all">
 
             {{-- Bungkus dengan relative agar ikon bisa ditumpuk di tengah avatar --}}
@@ -22,34 +20,33 @@ $femaleStudents = $g->female_students_count ?? 0;
                 {{-- Komponen avatar asli --}}
                 <x-ui.avatar name=" " :index="$loop->index ?? 0" class="size-10 absolute inset-0" />
 
-                {{-- Tambahkan text-white di sini agar ikon kontras dengan background --}}
+                {{-- text-white agar ikon kontras dengan background --}}
                 <div class="absolute inset-0 flex items-center justify-center text-white">
                     <i data-lucide="notebook-pen" class="size-5 stroke-[2] pointer-events-none"></i>
                 </div>
             </div>
 
-            <div>
+            <div class="min-w-0 flex-1">
                 {{-- Teks merespon hover dari tag <a> utama menggunakan 'group-hover:' --}}
-                <div class="font-semibold text-foreground text-sm uppercase group-hover:text-primary transition-colors whitespace-nowrap">
-                    {{ $displayName }}
-                </div>
-                <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5 whitespace-nowrap">
+                <x-ui.table.text :text="$displayName" class="font-semibold text-foreground text-sm uppercase group-hover:text-primary transition-colors" />
+                <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5">
                     <span class="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                    {{ $concentrationName }}
+                    <span class="truncate">{{ $concentrationName }}</span>
                 </div>
             </div>
         </a>
-    </td>
+    </x-ui.table.td>
 
-    <td class="px-5 py-4 min-w-[320px]">
+    {{-- Kolom Wali Kelas & statistik siswa --}}
+    <x-ui.table.td>
         {{-- Nama Wali Kelas --}}
-        <div class="text-sm font-semibold text-foreground mb-2 whitespace-nowrap">
-            @if($homeroomName)
-            {{ $homeroomName }}
-            @else
+        @if($homeroomName)
+        <x-ui.table.text :text="$homeroomName" class="text-sm font-semibold text-foreground mb-2" />
+        @else
+        <div class="text-sm mb-2 truncate">
             <span class="text-secondary/70 italic font-medium">Belum ada wali kelas</span>
-            @endif
         </div>
+        @endif
 
         {{-- Statistik Siswa --}}
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -87,39 +84,14 @@ $femaleStudents = $g->female_students_count ?? 0;
             </div>
 
         </div>
-    </td>
+    </x-ui.table.td>
 
-    <td class="px-5 py-4 min-w-[110px]">
-        <div class="flex items-center gap-2" x-data="{}">
-            <button type="button" title="Edit"
-                @click="formModalOpen = true"
-                hx-get="{{ route('admin.students.group.edit', $g->id) }}"
-                hx-target="#form-modal-content"
-                class="flex items-center justify-center size-9 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer shrink-0">
-                <i data-lucide="file-pen-line" class="size-4 pointer-events-none"></i>
-            </button>
-
-            {{-- Tombol Hapus: Ditampilkan hanya jika tidak ada siswa --}}
-            @if($totalStudents == 0 && !($g->has_student_history ?? false))
-            <button type="button" title="Hapus"
-                hx-delete="{{ route('admin.students.group.destroy', $g->id) }}"
-                hx-trigger="confirmed"
-                hx-target="#class-groups-container"
-                hx-swap="none"
-                hx-headers='{"X-CSRF-TOKEN": "{{ csrf_token() }}"}'
-                @click="
-                    const btn = $el;
-                    ShowConfirm({
-                        title: 'Hapus Rombel?',
-                        message: 'Yakin ingin menghapus rombel \'{{ addslashes($displayName) }}\'? Tindakan ini tidak dapat dibatalkan.',
-                        confirmText: 'Ya, Hapus',
-                        cancelText: 'Batal',
-                    }, () => btn.dispatchEvent(new CustomEvent('confirmed')))
-                "
-                class="flex items-center justify-center size-9 rounded-lg border border-border bg-white text-error hover:bg-error/10 transition-all cursor-pointer shrink-0">
-                <i data-lucide="trash-2" class="size-4 pointer-events-none"></i>
-            </button>
-            @endif
-        </div>
-    </td>
+    {{-- Kolom Aksi --}}
+    <x-ui.table.td>
+        @include('pages.admin.students.groups.partials._row-class-group-actions', [
+        'g' => $g,
+        'displayName' => $displayName,
+        'totalStudents' => $totalStudents,
+        ])
+    </x-ui.table.td>
 </tr>
