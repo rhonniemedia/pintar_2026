@@ -49,8 +49,16 @@ $attrs['@click'] = 'ShowConfirm({ title: ' . $js($c['title'] ?? 'Hapus data?')
 }
 
 $a['tag'] = ($a['tag'] ?? 'button') === 'a' ? 'a' : 'button';
+
+// Jangan jalankan e() pada href agar query string URL tidak ter-escape ganda
 $a['attrs'] = collect($attrs)
-->map(fn ($v) => is_string($v) ? e($v) : $v)
+->map(function ($v, $k) {
+if (! is_string($v)) {
+return $v;
+}
+
+return $k === 'href' ? $v : e($v);
+})
 ->all();
 
 return $a;
@@ -139,6 +147,7 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
             <i data-lucide="chevron-down" class="pointer-events-none transition-transform duration-200 {{ $chevronCls }}" :class="{ 'rotate-180': open }"></i>
         </button>
 
+        {{-- p-1.5: item yang di-hover tidak menempel ke tepi menu --}}
         <div x-ref="menu" x-show="open" x-cloak role="menu" @click="open = false"
             x-transition:enter="transition ease-out duration-100"
             x-transition:enter-start="opacity-0 scale-95"
