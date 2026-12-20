@@ -4,84 +4,118 @@
     hx-target="#mutasi-masuk-container"
     hx-swap="outerHTML">
 
-    {{-- Definisi aksi: satu sumber untuk desktop & mobile.
-         Placeholder (belum ada route), sama seperti tombol sebelumnya. Tambahkan 'attrs' => [...] saat route tersedia. --}}
-    @php
-    $actions = [
-    ['label' => 'Edit', 'title' => 'Detail / Edit', 'icon' => 'file-pen-line'],
-    ['label' => 'Hapus', 'title' => 'Hapus', 'icon' => 'trash-2', 'variant' => 'danger'],
-    ];
-    @endphp
-
     {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border bg-gray-50/30">
-                <x-ui.table.th width="w-[30%]" sub="Nama | NIK">Peserta Didik</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Nama Sekolah | Daerah">Sekolah Asal</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Rombel | Tanggal">Diterima</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($data as $r)
-            @php
-            $student = $r->student;
-            $nik = optional(optional($student)->vault)->nik_encrypted ?? '-';
+    <div class="hidden lg:block overflow-x-auto">
+        <table class="w-full text-left border-collapse table-fixed">
+            <colgroup>
+                <col style="width:30%">
+                <col style="width:30%">
+                <col style="width:30%">
+                <col style="width:10%">
+            </colgroup>
+            <thead>
+                <tr class="border-b border-border bg-gray-50/30">
+                    <th class="px-4 py-3 text-sm font-bold text-secondary">
+                        Peserta Didik
+                        <div class="text-[11px] font-normal normal-case">Nama | NIK</div>
+                    </th>
+                    <th class="px-4 py-3 text-sm font-bold text-secondary">
+                        Sekolah Asal
+                        <div class="text-[11px] font-normal normal-case">Nama Sekolah | Daerah</div>
+                    </th>
+                    <th class="px-4 py-3 text-sm font-bold text-secondary">
+                        Diterima
+                        <div class="text-[11px] font-normal normal-case">Rombel | Tanggal</div>
+                    </th>
+                    <th class="px-4 py-3 text-sm font-bold text-secondary">
+                        Aksi
+                        <div class="text-[11px] font-normal normal-case">Detail | Hapus</div>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($data as $r)
+                @php
+                $student = $r->student;
+                $nik = optional(optional($student)->vault)->nik_encrypted ?? '-';
+                $nisn = optional(optional($student)->vault)->nisn_encrypted ?? '-';
+                $initials = strtoupper(substr($student->name ?? 'U', 0, 2));
 
-            $mutationDateFormatted = \Carbon\Carbon::parse($r->mutation_date)->translatedFormat('d M Y');
-            $className = optional($r->classGroup)->name ?? '-';
-            $originSchool = $r->origin_school ?? '-';
-            $originCity = $r->origin_school_city ?? '-';
-            @endphp
-            <tr id="row-mutasi-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
+                $mutationDateFormatted = \Carbon\Carbon::parse($r->mutation_date)->translatedFormat('d M Y');
+                $className = optional($r->classGroup)->name ?? '-';
+                $originSchool = $r->origin_school ?? '-';
+                $originCity = $r->origin_school_city ?? '-';
 
-                {{-- Kolom Peserta Didik --}}
-                <x-ui.table.td>
-                    <div class="flex items-center gap-3 group">
-                        <x-ui.avatar :name="$student->name ?? '-'" :gender="optional($student)->gender" :index="$loop->index" />
+                $colors = ['linear-gradient(135deg,#FF1443,#FF6B6B)', 'linear-gradient(135deg,#3B82F6,#93C5FD)', 'linear-gradient(135deg,#F59E0B,#FCD34D)', 'linear-gradient(135deg,#8B5CF6,#A78BFA)'];
+                $color = $colors[isset($loop) ? ($loop->index % 4) : 0];
+                @endphp
+                <tr id="row-mutasi-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
 
-                        <div class="min-w-0 flex-1">
-                            <x-ui.table.text :text="$student->name ?? '-'" class="font-semibold text-foreground text-sm group-hover:text-primary transition-colors" />
-                            <x-ui.table.text :text="$nik" class="text-xs text-secondary mt-0.5" />
+                    {{-- Kolom Peserta Didik --}}
+                    <td class="px-4 py-4">
+                        <div class="flex items-center gap-3 group">
+                            <x-ui.avatar :name="$student->name ?? '-'" :gender="optional($student)->gender" :index="$loop->index" />
+
+                            <div class="min-w-0">
+                                <div class="font-semibold text-foreground text-sm group-hover:text-primary transition-colors truncate">
+                                    {{ $student->name ?? '-' }}
+                                </div>
+                                <div class="text-xs text-secondary mt-0.5 truncate">
+                                    {{ $nik }}
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </x-ui.table.td>
+                    </td>
 
-                {{-- Kolom Sekolah Asal --}}
-                <x-ui.table.td class="text-sm">
-                    <x-ui.table.text :text="$originSchool" class="text-foreground font-medium" />
-                    <x-ui.table.text :text="$originCity" class="text-xs text-secondary" />
-                </x-ui.table.td>
+                    {{-- Kolom Sekolah Asal --}}
+                    <td class="px-4 py-4 text-sm">
+                        <div class="text-foreground font-medium truncate pr-2" title="{{ $originSchool }}">
+                            {{ $originSchool }}
+                        </div>
+                        <div class="text-xs text-secondary truncate">
+                            {{ $originCity }}
+                        </div>
+                    </td>
 
-                {{-- Kolom Diterima --}}
-                <x-ui.table.td class="text-sm">
-                    <x-ui.table.text :text="$className" class="text-foreground font-medium" />
-                    <div class="mt-1 flex items-center gap-1.5 text-[11px] text-secondary">
-                        <i data-lucide="calendar" class="size-3.5 shrink-0"></i>
-                        <span class="truncate">{{ $mutationDateFormatted }}</span>
-                    </div>
-                </x-ui.table.td>
+                    {{-- Kolom Diterima --}}
+                    <td class="px-4 py-4 text-sm">
+                        <div class="text-foreground font-medium truncate">
+                            {{ $className }}
+                        </div>
+                        <div class="mt-1 flex items-center gap-1.5 text-[11px] text-secondary">
+                            <i data-lucide="calendar" class="size-3.5"></i>
+                            <span>{{ $mutationDateFormatted }}</span>
+                        </div>
+                    </td>
 
-                {{-- Kolom Aksi (rata kiri) --}}
-                <x-ui.table.td>
-                    <x-ui.table.actions :actions="$actions" />
-                </x-ui.table.td>
+                    {{-- Kolom Aksi --}}
+                    <td class="px-4 py-4">
+                        <div class="flex items-center gap-2" x-data="{}">
+                            <button type="button" title="Detail / Edit"
+                                class="flex items-center justify-center size-8 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer">
+                                <i data-lucide="file-pen-line" class="size-4 pointer-events-none"></i>
+                            </button>
+                            <button type="button" title="Hapus"
+                                class="flex items-center justify-center size-8 rounded-lg border border-border bg-white text-error hover:bg-error/10 hover:border-error/30 transition-all cursor-pointer">
+                                <i data-lucide="trash-2" class="size-4 pointer-events-none"></i>
+                            </button>
+                        </div>
+                    </td>
 
-            </tr>
-            @empty
-            <tr>
-                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
-                <td colspan="4" class="px-4 py-16 text-center text-secondary">
-                    <div class="flex flex-col items-center gap-3">
-                        <i data-lucide="inbox" class="size-10 text-border"></i>
-                        <p class="font-medium text-sm">Belum ada data siswa pindahan pada semester ini</p>
-                    </div>
-                </td>
-            </tr>
-            @endforelse
-        </tbody>
-    </x-ui.table>
+                </tr>
+                @empty
+                <tr>
+                    <td colspan="5" class="px-4 py-16 text-center text-secondary">
+                        <div class="flex flex-col items-center gap-3">
+                            <i data-lucide="inbox" class="size-10 text-border"></i>
+                            <p class="font-medium text-sm">Belum ada data siswa pindahan pada semester ini</p>
+                        </div>
+                    </td>
+                </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     {{-- ============ 2. MOBILE CARDS ============ --}}
     <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
@@ -138,9 +172,18 @@
                 </div>
             </div>
 
-            {{-- Bagian Bawah: Tombol Aksi (komponen yang sama dengan desktop, berlabel) --}}
-            <div class="mt-3 flex justify-end">
-                <x-ui.table.actions :actions="$actions" :labeled="true" />
+            {{-- Bagian Bawah: Tombol Aksi --}}
+            <div class="mt-3 flex justify-end gap-2" x-data="{}">
+                <button type="button" title="Detail / Edit"
+                    class="flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-white text-secondary hover:bg-muted hover:text-foreground transition-all cursor-pointer">
+                    <i data-lucide="file-pen-line" class="size-3.5 pointer-events-none"></i>
+                    <span class="text-xs font-medium">Edit</span>
+                </button>
+                <button type="button" title="Hapus"
+                    class="flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-error/20 bg-error/5 text-error hover:bg-error/10 transition-all cursor-pointer">
+                    <i data-lucide="trash-2" class="size-3.5 pointer-events-none"></i>
+                    <span class="text-xs font-medium">Hapus</span>
+                </button>
             </div>
 
         </div>
