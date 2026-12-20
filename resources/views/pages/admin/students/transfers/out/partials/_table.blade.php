@@ -14,19 +14,33 @@
     ['label' => 'Data Orang Tua', 'icon' => 'users', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.guardian', $student->id))],
 
     // Hanya tampil jika sudah ada surat keterangan
-    ['label' => 'Surat Keterangan', 'icon' => 'file-text', 'tag' => 'a', 'group' => 'Cetak', 'show' => (bool) $r->latest_letter, 'attrs' => [
+    [
+    'label' => 'Surat Keterangan',
+    'icon' => 'file-text',
+    'tag' => 'a',
+    'group' => 'Cetak',
+    'show' => (bool) $r->latest_letter,
+    'attrs' => [
     'href' => $r->latest_letter ? route('admin.students.letters.download', $r->latest_letter->id) : '#',
     'target' => '_blank',
     'rel' => 'noopener',
-    ]],
+    ],
+    ],
 
-    ['label' => 'Hapus Data', 'icon' => 'trash-2', 'group' => 'Manajemen Data', 'variant' => 'danger', 'disabled' => true, 'attrs' => [
+    [
+    'label' => 'Hapus Data',
+    'icon' => 'trash-2',
+    'group' => 'Manajemen Data',
+    'variant' => 'danger',
+    'disabled' => true,
+    'attrs' => [
     'hx-delete' => route('admin.students.data.destroy', $student->id),
     'hx-target' => '#students-container',
     'hx-select' => '#students-container',
     'hx-swap' => 'outerHTML',
     'hx-confirm' => "Yakin ingin menghapus data {$student->name}? Tindakan ini tidak dapat dibatalkan.",
-    ]],
+    ],
+    ],
     ];
     };
     @endphp
