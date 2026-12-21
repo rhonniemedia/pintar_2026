@@ -1,23 +1,24 @@
 {{--
     Komponen aksi baris tabel.
-      - Aksi <= $max (default 2)  : tombol ikon langsung tampil.
+      - Aksi <= $max (default 2)  : tombol/link ikon langsung tampil.
       - Aksi  > $max              : dropdown (posisi fixed + drop-up otomatis, tidak terpotong overflow).
 
     Props:
       actions  array item aksi (lihat di bawah)
       title    label tombol dropdown (default 'Aksi'); tidak ditampilkan di dalam menu
       max      batas jumlah aksi sebelum jadi dropdown (default 2)
-      labeled  true = tombol dropdown selalu berlabel "Aksi" (untuk mobile card);
+      labeled  true = tombol selalu berlabel (untuk mobile card);
                false = ikon titik tiga, berlabel mulai 2xl
 
     Item $actions:
       label    (wajib)  teks / tooltip
       icon     nama ikon lucide
+      tag      'button' | 'a' (default 'button')
       variant  'default' | 'danger'
       group    judul grup di dropdown (opsional; item tanpa grup tampil di atas tanpa judul)
       show     false untuk menyembunyikan, tidak dihitung ke jumlah aksi
       disabled true untuk menonaktifkan item
-      attrs    atribut HTML apa saja: ['hx-get' => ..., 'hx-target' => ..., '@click' => ...]
+      attrs    atribut HTML apa saja: ['href' => ..., 'hx-get' => ..., '@click' => ...]
       confirm  shortcut dialog hapus: ['title', 'message', 'url', 'method'?, 'target'?, 'confirmText'?, 'cancelText'?]
 --}}
 @props([
@@ -33,9 +34,11 @@ $items = collect($actions)
 ->filter(fn ($a) => $a['show'] ?? true)
 ->values()
 ->map(function ($a) use ($js) {
+$attrs = $a['attrs'] ?? [];
+
 if (! empty($a['confirm'])) {
 $c = $a['confirm'];
-$a['attrs']['@click'] = 'ShowConfirm({ title: ' . $js($c['title'] ?? 'Hapus data?')
+$attrs['@click'] = 'ShowConfirm({ title: ' . $js($c['title'] ?? 'Hapus data?')
 . ', message: ' . $js($c['message'] ?? '')
 . ', confirmText: ' . $js($c['confirmText'] ?? 'Ya, Hapus')
 . ', cancelText: ' . $js($c['cancelText'] ?? 'Batal')
@@ -45,10 +48,17 @@ $a['attrs']['@click'] = 'ShowConfirm({ title: ' . $js($c['title'] ?? 'Hapus data
 . ", swap: 'none' }); })";
 }
 
-// ComponentAttributeBag hanya mengganti " menjadi \" (bukan escape HTML), jadi nilai
-// yang berisi tanda kutip harus di-escape lebih dulu: " menjadi &quot;
-$a['attrs'] = collect($a['attrs'] ?? [])
-->map(fn ($v) => is_string($v) ? e($v) : $v)
+$a['tag'] = ($a['tag'] ?? 'button') === 'a' ? 'a' : 'button';
+
+// Jangan jalankan e() pada href agar query string URL tidak ter-escape ganda
+$a['attrs'] = collect($attrs)
+->map(function ($v, $k) {
+if (! is_string($v)) {
+return $v;
+}
+
+return $k === 'href' ? $v : e($v);
+})
 ->all();
 
 return $a;
@@ -63,24 +73,42 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
 @if ($items->isEmpty())
 {{-- tidak ada aksi --}}
 @elseif ($items->count() <= $max)
-    {{-- ===== MODE TOMBOL LANGSUNG ===== --}}
+    {{-- ===== MODE TOMBOL / LINK LANGSUNG ===== --}}
     <div x-data="{}" {{ $attributes->class('inline-flex items-center gap-2') }}>
     @foreach ($items as $item)
     @php
+    $tag = $item['tag'];
     $danger = ($item['variant'] ?? 'default') === 'danger';
     $disabled = ! empty($item['disabled']);
+    $attrs = $item['attrs'];
+
+    if ($tag === 'a' && $disabled) {
+    unset($attrs['href']);
+    }
     @endphp
-    <button type="button" title="{{ $item['label'] }}" aria-label="{{ $item['label'] }}" {{ $disabled ? 'disabled' : '' }}
-        {{ (new \Illuminate\View\ComponentAttributeBag($item['attrs'] ?? []))->class([
-                'inline-flex items-center justify-center size-8 rounded-lg border border-border bg-white text-secondary transition-all',
-                $disabled
-                    ? 'opacity-50 cursor-not-allowed'
-                    : ($danger
-                        ? 'hover:bg-error/10 hover:text-error hover:border-error/30 cursor-pointer'
-                        : 'hover:bg-primary/10 hover:text-primary hover:border-primary/30 cursor-pointer'),
-            ]) }}>
+    <{{ $tag }}
+        @if ($tag==='button' )
+        type="button"
+        @if ($disabled) disabled @endif
+        @else
+        @if ($disabled) aria-disabled="true" tabindex="-1" @endif
+        @endif
+        title="{{ $item['label'] }}"
+        aria-label="{{ $item['label'] }}"
+        {{ (new \Illuminate\View\ComponentAttributeBag($attrs))->class([
+                    'inline-flex items-center justify-center gap-1.5 h-8 rounded-lg border border-border bg-white text-secondary transition-all',
+                    $labeled ? 'px-3' : 'w-8',
+                    $disabled
+                        ? 'opacity-50 cursor-not-allowed pointer-events-none'
+                        : ($danger
+                            ? 'hover:bg-error/10 hover:text-error hover:border-error/30 cursor-pointer'
+                            : 'hover:bg-primary/10 hover:text-primary hover:border-primary/30 cursor-pointer'),
+                ]) }}>
         <i data-lucide="{{ $item['icon'] ?? 'circle' }}" class="size-4 pointer-events-none"></i>
-    </button>
+        @if ($labeled)
+        <span class="text-xs font-medium">{{ $item['label'] }}</span>
+        @endif
+    </{{ $tag }}>
     @endforeach
     </div>
     @else
@@ -95,22 +123,23 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
                     return;
                 }
                 this.open = true;
-                this.$nextTick(() => {
+                this.$nextTick(() => requestAnimationFrame(() => {
                     const btn = this.$refs.button.getBoundingClientRect();
-                    const menu = this.$refs.menu.getBoundingClientRect();
+                    const menu = { width: this.$refs.menu.offsetWidth, height: this.$refs.menu.offsetHeight };
                     const spaceBelow = window.innerHeight - btn.bottom;
                     const spaceAbove = btn.top;
                     const dropUp = spaceBelow < menu.height && spaceAbove > menu.height;
 
-                    // Kanan menu sejajar kanan tombol; Y di atas/bawah tombol
-                    this.menuX = btn.right - menu.width;
-                    this.menuY = dropUp ? (btn.top - menu.height - 4) : (btn.bottom + 4);
-                });
+                    const rawX = btn.right - menu.width;
+                    const maxX = Math.max(8, window.innerWidth - menu.width - 8);
+                    this.menuX = Math.min(Math.max(8, rawX), maxX);
+                    this.menuY = dropUp ? Math.max(8, btn.top - menu.height - 4) : (btn.bottom + 4);
+                }));
             }
         }"
         @click.outside="open = false"
         @keydown.escape.window="open = false"
-        @scroll.window="open = false"
+        @scroll.window.capture="open = false"
         @resize.window="open = false"
         {{ $attributes->class('relative inline-block text-left') }}>
 
@@ -119,7 +148,9 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
             class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white text-sm font-medium text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer whitespace-nowrap {{ $triggerSize }}">
             <i data-lucide="ellipsis-vertical" class="pointer-events-none {{ $dotsCls }}"></i>
             <span class="{{ $labelCls }}">{{ $title }}</span>
-            <i data-lucide="chevron-down" class="pointer-events-none transition-transform duration-200 {{ $chevronCls }}" :class="{ 'rotate-180': open }"></i>
+            <span class="inline-flex transition-transform duration-200" :class="{ 'rotate-180': open }">
+                <i data-lucide="chevron-down" class="pointer-events-none {{ $chevronCls }}"></i>
+            </span>
         </button>
 
         {{-- p-1.5: item yang di-hover tidak menempel ke tepi menu --}}
@@ -143,21 +174,34 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
 
             @foreach ($groupItems as $item)
             @php
+            $tag = $item['tag'];
             $danger = ($item['variant'] ?? 'default') === 'danger';
             $disabled = ! empty($item['disabled']);
+            $attrs = $item['attrs'];
+
+            if ($tag === 'a' && $disabled) {
+            unset($attrs['href']);
+            }
             @endphp
-            <button type="button" role="menuitem" {{ $disabled ? 'disabled' : '' }}
-                {{ (new \Illuminate\View\ComponentAttributeBag($item['attrs'] ?? []))->class([
-                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
-                        $disabled
-                            ? ($danger ? 'text-error' : 'text-foreground') . ' opacity-50 cursor-not-allowed'
-                            : ($danger
-                                ? 'text-error hover:bg-error/10 cursor-pointer'
-                                : 'text-foreground hover:bg-muted cursor-pointer'),
-                    ]) }}>
+            <{{ $tag }}
+                role="menuitem"
+                @if ($tag==='button' )
+                type="button"
+                @if ($disabled) disabled @endif
+                @else
+                @if ($disabled) aria-disabled="true" tabindex="-1" @endif
+                @endif
+                {{ (new \Illuminate\View\ComponentAttributeBag($attrs))->class([
+                            'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                            $disabled
+                                ? ($danger ? 'text-error' : 'text-foreground') . ' opacity-50 cursor-not-allowed pointer-events-none'
+                                : ($danger
+                                    ? 'text-error hover:bg-error/10 cursor-pointer'
+                                    : 'text-foreground hover:bg-muted cursor-pointer'),
+                        ]) }}>
                 <i data-lucide="{{ $item['icon'] ?? 'circle' }}" class="size-4 shrink-0 pointer-events-none {{ $danger ? '' : 'text-secondary' }}"></i>
                 <span class="truncate">{{ $item['label'] }}</span>
-            </button>
+            </{{ $tag }}>
             @endforeach
             @endforeach
         </div>

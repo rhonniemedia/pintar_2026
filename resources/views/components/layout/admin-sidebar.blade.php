@@ -8,7 +8,7 @@ $isSuperAdmin = $roleAplikasiSekarang && $roleAplikasiSekarang->name === 'supera
 /*
 | Definisi menu. Tambah / ubah menu cukup di sini.
 | 'match' = pola nama route (routeIs) untuk menandai item aktif
-| 'path' = (alternatif) pola URL (request()->is) bila item tidak punya nama route
+| 'path' = pola URL (request()->is), string atau array; dicek bersama 'match'
 | 'open' = paksa grup terbuka saat pertama dimuat
 | 'can' = (opsional) tampilkan item hanya jika true
 | Grup terbuka otomatis bila salah satu itemnya aktif; grup tanpa item otomatis tidak tampil.
@@ -30,7 +30,7 @@ $menus = [
 [
 'label' => 'Peserta Didik',
 'items' => [
-['label' => 'Data Peserta Didik', 'icon' => 'users', 'href' => route('admin.students.data.index'), 'match' => 'admin.students.data.*'],
+['label' => 'Data Peserta Didik', 'icon' => 'users', 'href' => route('admin.students.data.index'), 'match' => 'admin.students.data.*', 'path' => ['admin/students/floating', 'admin/students/floating/*']],
 ['label' => 'Rombongan Belajar', 'icon' => 'component', 'href' => route('admin.students.group.index'), 'match' => 'admin.students.group.*'],
 ['label' => 'Mutasi Peserta Didik', 'icon' => 'shuffle', 'href' => route('admin.students.transfer.in.index'), 'match' => 'admin.students.transfer.*'],
 ['label' => 'Data Kelulusan', 'icon' => 'graduation-cap', 'href' => route('admin.students.graduates.index'), 'match' => 'admin.students.graduates.*'],
@@ -51,7 +51,8 @@ $menus = [
 foreach ($menus as $k => $m) {
 $items = array_values(array_filter($m['items'], fn ($i) => $i['can'] ?? true));
 foreach ($items as $j => $i) {
-$items[$j]['on'] = isset($i['path']) ? request()->is($i['path']) : request()->routeIs($i['match']);
+$items[$j]['on'] = (isset($i['match']) && request()->routeIs($i['match']))
+|| (isset($i['path']) && request()->is($i['path']));
 }
 $menus[$k]['items'] = $items;
 $menus[$k]['active'] = collect($items)->contains('on', true);
