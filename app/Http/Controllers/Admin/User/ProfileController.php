@@ -14,14 +14,19 @@ class ProfileController extends Controller
     {
         $user = $request->user();
 
+        // Fix Intelephense: Cast disk ke FilesystemAdapter
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('r2');
+
+        $photoUrl = $user->staff?->photo ? $disk->url($user->staff->photo) : null;
+
         $userData = [
             'name'      => $user->name ?? $user->staff->name ?? 'Pengguna',
             'email'     => $user->staff->vault->email ?? $user->email ?? null,
             'telephone' => $user->staff->vault->phone_number ?? null,
             'nip'       => $user->staff->vault->nip ?? null,
             'role'      => $user->roles->first()->name ?? 'Administrator',
-            // Perbaikan: Ambil foto dari relasi staff
-            'photo'     => $user->staff?->photo ? asset('storage/' . $user->staff->photo) : null,
+            'photo'     => $photoUrl,
         ];
 
         return view('pages.admin.profile.index', compact('userData'));
@@ -36,20 +41,29 @@ class ProfileController extends Controller
         $user = $request->user();
         $staff = $user->staff;
 
-        // Perbaikan: Simpan foto ke relasi staff
-        if ($staff) {
-            if ($staff->photo && Storage::disk('public')->exists($staff->photo)) {
-                Storage::disk('public')->delete($staff->photo);
-            }
+        if (! $staff) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Data staf tidak ditemukan, foto tidak dapat disimpan.',
+            ], 422);
+        }
 
-            $path = $request->file('photo')->store('profile-photos', 'public');
-            $staff->update(['photo' => $path]);
+        $oldPhoto = $staff->photo;
+        $path = $request->file('photo')->store('staff-profiles', 'r2');
+        $staff->update(['photo' => $path]);
+
+        // Fix Intelephense: Gunakan variabel $disk yang sudah di-cast
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk('r2');
+
+        if ($oldPhoto && $disk->exists($oldPhoto)) {
+            $disk->delete($oldPhoto);
         }
 
         return response()->json([
             'status'    => 'success',
             'message'   => 'Foto profil berhasil diperbarui.',
-            'photo_url' => asset('storage/' . ($path ?? '')),
+            'photo_url' => $disk->url($path),
         ]);
     }
 
@@ -74,14 +88,11 @@ class ProfileController extends Controller
         if ($validator->fails()) {
             /** @var \Illuminate\View\View $view */
             $view = view('pages.admin.profile.partials._modal-edit-data', compact('user'));
-
             return $view->withErrors($validator);
         }
 
-        // PASTIKAN menyimpan data ke relasi vault milik staff
         if ($user->staff && $user->staff->vault) {
             $user->staff->vault->update([
-                // Pastikan nama propertinya sesuai dengan model Anda (phone_number atau telephone)
                 'phone_number' => $request->telephone,
             ]);
         }
@@ -118,7 +129,6 @@ class ProfileController extends Controller
         if ($validator->fails()) {
             /** @var \Illuminate\View\View $view */
             $view = view('pages.admin.profile.partials._modal-edit-password', compact('user'));
-
             return $view->withErrors($validator);
         }
 

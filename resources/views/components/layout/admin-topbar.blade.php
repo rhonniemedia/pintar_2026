@@ -32,15 +32,12 @@
                 class="relative flex items-center justify-center md:justify-start gap-2 size-11 md:w-auto md:h-11 md:px-3 rounded-xl ring-1 ring-border hover:ring-primary transition-all duration-300 cursor-pointer"
                 aria-label="Pilih semester">
 
-                {{-- Ikon diperbesar sedikit di mobile (size-5) agar sama dengan tombol search, kembali ke size-4 di desktop --}}
                 <i data-lucide="calendar-clock" class="size-5 md:size-4 text-secondary shrink-0"></i>
 
-                {{-- Teks disembunyikan di mobile, dimunculkan di layar md ke atas --}}
                 <span class="hidden md:block text-sm font-semibold text-foreground truncate max-w-[160px]">
                     {{ $currentAcademicPeriod?->label ?? 'Belum ada semester' }}
                 </span>
 
-                {{-- Bagian chevron disembunyikan di mobile --}}
                 <i data-lucide="chevron-down"
                     class="hidden md:block size-4 text-secondary shrink-0 transition-transform duration-300"
                     :class="openPeriod ? 'rotate-180' : ''"></i>
@@ -290,21 +287,17 @@
             x-data="{ openProfile: false }"
             @click.outside="openProfile = false">
 
-            {{-- Logic inisial: Ambil nama asli dan cek foto dari relasi staff --}}
             @php
             $user = auth()->user();
             $rawName = $user->staff?->name ?? 'Admin';
             $nameParts = explode(' ', trim($rawName));
             $initials = strtoupper(substr($nameParts[0], 0, 1) . (isset($nameParts[1]) ? substr($nameParts[1], 0, 1) : ''));
 
-            // Variabel untuk nama lengkap bergelar
             $fullNameWithTitle = $user->staff?->name_with_title ?? $rawName;
 
-            // Variabel url foto profil
-            $photoUrl = $user->staff?->photo ? asset('storage/' . $user->staff->photo) : null;
+            $photoUrl = $user->staff?->photo ? \Illuminate\Support\Facades\Storage::disk('r2')->url($user->staff->photo) : null;
             @endphp
 
-            {{-- Avatar Header (Inisial atau Foto) --}}
             <div
                 class="size-11 rounded-full bg-primary flex items-center justify-center ring-2 ring-border cursor-pointer shrink-0 overflow-hidden"
                 @click="openProfile = !openProfile">
@@ -327,7 +320,6 @@
                 style="display: none">
                 <div class="p-2">
 
-                    {{-- Info User Dropdown --}}
                     <div class="flex items-center gap-3 px-2 py-2 mb-1">
                         <div class="size-9 rounded-full bg-primary flex items-center justify-center shrink-0 overflow-hidden">
                             @if($photoUrl)
@@ -348,7 +340,6 @@
 
                     <hr class="my-1 border-border" />
 
-                    {{-- Tautan telah diperbarui ke rute profil --}}
                     <a href="{{ route('admin.profile.index') }}"
                         class="flex items-center gap-2 px-2 py-2 rounded-md text-sm text-secondary hover:bg-muted hover:text-primary transition-colors">
                         <i data-lucide="user" class="size-4"></i> Profil Saya
@@ -361,7 +352,6 @@
 
                     <hr class="my-1 border-border" />
 
-                    {{-- Form Logout --}}
                     <form method="POST" action="{{ route('logout') }}" class="w-full m-0 p-0">
                         @csrf
                         <button type="submit"
