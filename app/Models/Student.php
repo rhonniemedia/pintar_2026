@@ -110,7 +110,28 @@ class Student extends Model
                             ->whereColumn('acd_student_mutations.id', 'acd_class_group_students.mutation_id')
                             ->where('acd_student_mutations.status', MutationStatus::GRADUATED->value);
                     });
-            });
+            })
+            // 3. Siswa bisa punya baris di beberapa semester. Urutkan agar first()
+            // mengambil semester aktif, lalu semester dengan tanggal mulai terbaru.
+            ->orderByDesc(
+                CoreSemester::selectRaw("CASE WHEN status = 'active' THEN 1 ELSE 0 END")
+                    ->whereColumn('core_semesters.id', 'acd_class_groups.semester_id')
+            )
+            ->orderByDesc(
+                CoreSemester::select('start_date')
+                    ->whereColumn('core_semesters.id', 'acd_class_groups.semester_id')
+            );
+    }
+
+    /**
+     * Hanya siswa yang sudah masuk sekolah pada periode semester tersebut.
+     * Siswa tanpa tanggal masuk tetap ditampilkan agar tidak hilang diam-diam.
+     */
+    public function scopeEnrolledBy($query, ?CoreSemester $semester)
+    {
+        return $query->when($semester, fn($q) => $q->where(
+            fn($w) => $w->whereNull('entry_date')->orWhereDate('entry_date', '<=', $semester->end_date)
+        ));
     }
 
     public function extracurriculars(): BelongsToMany

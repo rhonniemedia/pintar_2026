@@ -8,17 +8,14 @@
     // Aksi per baris, dipakai tabel desktop dan card mobile
     $rowActions = function ($r) {
     $student = $r->student;
-    $modal = fn ($route) => [
-    'hx-get' => $student ? route($route, $student->id) : null,
-    'hx-target' => '#modal-container',
-    'hx-swap' => 'outerHTML',
-    ];
 
     return [
-    ['group' => 'Detail', 'label' => 'Data Peserta Didik', 'icon' => 'user',
-    'show' => (bool) $student, 'attrs' => $modal('admin.students.detail.personal')],
-    ['group' => 'Detail', 'label' => 'Data Orang Tua', 'icon' => 'users',
-    'show' => (bool) $student, 'attrs' => $modal('admin.students.detail.guardian')],
+    ['group' => 'Detail', 'label' => 'Detail Peserta Didik', 'icon' => 'user-search',
+    'show' => (bool) $student, 'attrs' => [
+    'hx-get' => route('admin.students.transfer.out.show', $r->id),
+    'hx-target' => 'body',
+    'hx-swap' => 'beforeend',
+    ]],
     ['group' => 'Cetak', 'label' => 'Surat Keterangan', 'icon' => 'file-text', 'tag' => 'a',
     'show' => (bool) $r->latest_letter,
     'attrs' => [

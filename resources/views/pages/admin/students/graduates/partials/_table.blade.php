@@ -10,7 +10,7 @@
             <tr class="border-b border-border bg-gray-50/30">
                 <x-ui.table.th width="w-[30%]" sub="Nama | NIS & NISN">Peserta Didik</x-ui.table.th>
                 <x-ui.table.th width="w-[30%]" sub="Tempat & Tanggal Lahir">Identitas Diri</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Tahun Kelulusan | Nomor Ijazah">Data Kelulusan</x-ui.table.th>
+                <x-ui.table.th width="w-[30%]" sub="Rombel | Tahun Ajaran | Tanggal Lulus">Data Kelulusan</x-ui.table.th>
                 <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
             </tr>
         </thead>
@@ -19,15 +19,15 @@
             @php
             $pob = optional($student->vault)->pob_encrypted ?? '-';
             $dob = optional($student->vault)->dob_encrypted;
+            $last = $student->lastPlacement?->classGroup;
 
-            // Tahun kelulusan diambil dari exit_date TERAKHIR di riwayat
-            // rombel siswa (acd_class_group_students), bukan kolom tersendiri.
-            $graduationYear = $student->latest_exit_date
-            ? \Carbon\Carbon::parse($student->latest_exit_date)->year
-            : null;
 
             $actions = [
-            ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'tag' => 'a', 'attrs' => ['href' => '#']],
+            ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'attrs' => [
+            'hx-get' => route('admin.students.graduates.show', $student->id),
+            'hx-target' => 'body',
+            'hx-swap' => 'beforeend',
+            ]],
             ];
             @endphp
             <tr class="border-b border-border hover:bg-muted/50 transition-colors">
@@ -57,16 +57,11 @@
 
                 {{-- Kolom Kelulusan --}}
                 <x-ui.table.td class="text-sm">
-                    <div class="flex items-center gap-2 mb-1.5">
-                        <span class="inline-block max-w-full truncate px-2 py-1 rounded-md text-[10px] font-bold bg-success/10 text-success">
-                            Lulusan Tahun {{ $graduationYear ?? '-' }}
-                        </span>
-                    </div>
-                    <div class="flex items-center gap-1.5 text-xs text-secondary">
-                        <i data-lucide="file-badge" class="size-3.5 shrink-0 text-slate-400"></i>
-                        <span class="truncate font-mono" title="No. Ijazah">
-                            {{ $student->graduation_certificate_number ?? 'Ijazah belum diinput' }}
-                        </span>
+                    <p class="font-semibold text-foreground truncate">{{ $last?->name ?? '-' }}</p>
+                    <p class="text-xs text-secondary mt-0.5">TA {{ $last?->semester?->academicYear?->name ?? '-' }}</p>
+                    <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5">
+                        <i data-lucide="calendar-check" class="size-3.5 shrink-0 text-slate-400"></i>
+                        <span class="truncate">Lulus {{ $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d F Y') : '-' }}</span>
                     </div>
                 </x-ui.table.td>
 
@@ -103,16 +98,16 @@
         $pob = optional($student->vault)->pob_encrypted ?? '-';
         $dob = optional($student->vault)->dob_encrypted;
         $dobLabel = $dob ? \Carbon\Carbon::parse($dob)->translatedFormat('d M Y') : '-';
+        $last = $student->lastPlacement?->classGroup;
 
         $actions = [
-        ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'tag' => 'a', 'attrs' => ['href' => '#']],
+        ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'attrs' => [
+        'hx-get' => route('admin.students.graduates.show', $student->id),
+        'hx-target' => 'body',
+        'hx-swap' => 'beforeend',
+        ]],
         ];
 
-        // Tahun kelulusan diambil dari exit_date TERAKHIR di riwayat
-        // rombel siswa (acd_class_group_students), bukan kolom tersendiri.
-        $graduationYear = $student->latest_exit_date
-        ? \Carbon\Carbon::parse($student->latest_exit_date)->year
-        : null;
         @endphp
 
         <div title="Detail Profil Alumni"
@@ -132,9 +127,6 @@
                                 {{ optional($student->vault)->nik_encrypted ?? '-' }}
                             </p>
                         </div>
-                        <span class="shrink-0 inline-flex px-2 py-1 rounded-md text-[10px] font-bold bg-success/10 text-success">
-                            {{ $graduationYear ?? '-' }}
-                        </span>
                     </div>
 
                     {{-- Identitas & data kelulusan, satu baris per item supaya tidak mepet --}}
@@ -148,12 +140,17 @@
                         </div>
                         <div class="flex items-center justify-between gap-3 py-2.5">
                             <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="file-badge" class="size-3 text-slate-400"></i>
-                                No. Ijazah
+                                <i data-lucide="graduation-cap" class="size-3 text-slate-400"></i>
+                                Kelas Terakhir
                             </p>
-                            <p class="text-foreground text-right truncate font-mono" title="No. Ijazah">
-                                {{ $student->graduation_certificate_number ?? 'Belum diinput' }}
+                            <p class="text-foreground text-right truncate">{{ $last?->name ?? '-' }} · TA {{ $last?->semester?->academicYear?->name ?? '-' }}</p>
+                        </div>
+                        <div class="flex items-center justify-between gap-3 py-2.5">
+                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
+                                <i data-lucide="calendar-check" class="size-3 text-slate-400"></i>
+                                Tanggal Lulus
                             </p>
+                            <p class="text-foreground text-right truncate">{{ $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d M Y') : '-' }}</p>
                         </div>
                     </div>
                 </div>

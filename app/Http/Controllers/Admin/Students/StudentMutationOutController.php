@@ -94,7 +94,37 @@ class StudentMutationOutController extends Controller
         ]);
     }
 
-    public function create()
+    /**
+     * Modal detail peserta didik mutasi keluar (dimuat lewat htmx dari tabel).
+     * $id adalah id record mutasi, bukan id siswa.
+     */
+    public function show(string $id)
+    {
+        $mutation = StudentMutation::with([
+            'classGroup.semester.academicYear',
+            'student.vault',
+            'student.concentration',
+            'student.guardians.vault',
+            'student.classGroupStudents.classGroup.semester.academicYear',
+        ])
+            ->whereNotIn('status', [
+                MutationStatus::GRADUATED->value,
+                MutationStatus::TRANSFER_IN->value,
+            ])
+            ->findOrFail($id);
+
+        $student = $mutation->student;
+        abort_if(! $student, 404);
+
+        $history = $student->classGroupStudents
+            ->filter(fn($row) => $row->classGroup?->semester)
+            ->sortBy(fn($row) => $row->classGroup->semester->start_date)
+            ->values();
+
+        return view('pages.admin.students.transfers.out.partials._show-modal', compact('mutation', 'student', 'history'));
+    }
+
+    public function create(Request $request)
     {
         // Pakai semester yang SEDANG DILIHAT admin di topbar: nilai ini
         // harus konsisten dengan semester yang benar-benar dipakai saat
@@ -102,6 +132,15 @@ class StudentMutationOutController extends Controller
         // supaya modal tidak menampilkan konteks semester yang berbeda
         // dari yang nanti disimpan.
         $semesterAktif = $this->academicPeriod->current();
+
+        // Dibuka dari baris siswa mengambang: siswanya sudah ditentukan.
+        if ($request->filled('student_id')) {
+            $selected = Student::where('status', StudentStatus::ACTIVE->value)
+                ->findOrFail($request->query('student_id'));
+            $students = collect();
+
+            return view('pages.admin.students.transfers.out.partials._create-modal', compact('students', 'semesterAktif', 'selected'));
+        }
 
         $students = Student::with(['activeClassGroup' => function ($q) use ($semesterAktif) {
             $q->when($semesterAktif, fn($q2) => $q2->where('semester_id', $semesterAktif->id));
@@ -159,11 +198,35 @@ class StudentMutationOutController extends Controller
             ->when($semesterAktif, fn($q) => $q->where('semester_id', $semesterAktif->id))
             ->first();
 
-        if (! $activeGroup) {
-            return response(
-                '<div class="p-4 text-sm text-error font-bold">Peserta didik ini tidak memiliki penempatan rombel pada semester yang sedang dibuka di topbar. Pastikan semester yang dipilih sudah sesuai.</div>',
-                422
-            );
+        // Rombel terakhir hanya dicatat di mutasi dan surat. Riwayat rombel
+        // siswa mengambang tidak diubah.
+        $lastGroup = $activeGroup ?? $student->classGroups()
+            ->wherePivotNull('exit_reason')
+            ->with('semester')
+            ->get()
+            ->sortByDesc(fn($g) => $g->semester?->start_date)
+            ->first();
+
+        // Siswa mengambang: berstatus aktif, belum punya rombel di semester ini
+        // maupun semester sesudahnya.
+        $isFloating = ! $activeGroup
+            && $semesterAktif
+            && $lastGroup // siswa baru yang belum pernah punya rombel tidak boleh dimutasi
+            && $student->status === StudentStatus::ACTIVE
+            && ! $student->activeClassGroup()
+                ->whereHas('semester', fn($q) => $q->where('start_date', '>=', $semesterAktif->start_date))
+                ->exists();
+
+        if (! $activeGroup && ! $isFloating) {
+            return response()->noContent()->header('HX-Trigger', json_encode([
+                'showAlert' => [
+                    'icon'  => 'error',
+                    'title' => 'Tidak dapat diproses',
+                    'text'  => $lastGroup
+                        ? 'Peserta didik ini tidak memiliki rombel pada semester yang sedang dibuka. Periksa semester di topbar.'
+                        : 'Peserta didik belum pernah memiliki rombel. Tempatkan ke rombel terlebih dahulu.',
+                ],
+            ]));
         }
 
         // 2. Pemetaan Status menggunakan Enum tersentralisasi & Ekstraksi Data Form
@@ -203,12 +266,13 @@ class StudentMutationOutController extends Controller
             $validated,
             $destinationSchool,
             $notes,
-            $activeGroup
+            $activeGroup,
+            $lastGroup
         ) {
             // 3a. Buat rekaman mutasi terlebih dahulu
             $mutation = StudentMutation::create([
                 'student_id'         => $student->id,
-                'class_group_id'     => $activeGroup?->id,
+                'class_group_id'     => $lastGroup?->id,
                 'semester_id'        => $semesterAktif?->id,
                 'mutation_date'      => $validated['mutation_date'],
                 'status'             => $finalMutationStatus,
@@ -235,20 +299,27 @@ class StudentMutationOutController extends Controller
 
         if (in_array($statusEnum, [MutationStatus::TRANSFER_OUT, MutationStatus::DISMISSED, MutationStatus::RESIGNED]) && $referenceNumber) {
             // Panggil fungsi yang sudah diubah namanya menjadi generateMutationLetter
-            $success = $this->generateMutationLetter($student, $activeGroup, $mutation, $referenceNumber, $validated['mutation_date'], $statusEnum);
+            // Data mutasi sudah tersimpan, jadi kegagalan surat tidak boleh menggagalkan respons.
+            try {
+                $success = $this->generateMutationLetter($student, $lastGroup, $mutation, $referenceNumber, $validated['mutation_date'], $statusEnum);
+            } catch (\Throwable $e) {
+                report($e);
+                $success = false;
+            }
 
             if (! $success) {
-                $letterWarning = ' Namun surat keterangan GAGAL diterbitkan karena data sekolah belum lengkap (lengkapi di Data Master > Data Sekolah, lalu terbitkan manual lewat menu Persuratan).';
+                $letterWarning = ' Namun surat keterangan GAGAL diterbitkan (periksa Data Master > Data Sekolah, lalu terbitkan manual lewat menu Persuratan).';
             }
         }
 
         return response()->noContent()->header('HX-Trigger', json_encode([
             'close-modal'  => true,
             'refreshTable' => true,
+            'refreshStudentData' => true,
             'showAlert'    => [
                 'icon'  => $letterWarning ? 'warning' : 'success',
                 'title' => $letterWarning ? 'Berhasil, dengan catatan' : 'Berhasil!',
-                'text'  => 'Peserta didik berhasil dimutasi dan dikeluarkan dari rombongan belajar.' . ($letterWarning ?? ''),
+                'text'  => 'Peserta didik berhasil dimutasi keluar.' . ($letterWarning ?? ''),
             ]
         ]));
     }

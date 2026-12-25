@@ -17,6 +17,9 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // Pakai IPv4 secara eksplisit agar WebSocket HMR tidak mencoba [::1]
+        host: '127.0.0.1',
+        hmr: { host: '127.0.0.1' },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

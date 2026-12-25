@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Students;
 
+use App\Enums\Student\MutationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ClassGroupStudent;
 use App\Models\Student;
@@ -23,7 +24,11 @@ class StudentGraduationController extends Controller
         // exit_date TERAKHIR (baris paling akhir) di riwayat rombel siswa
         // pada tabel acd_class_group_students — baris terakhir itu otomatis
         // adalah saat siswa tersebut lulus.
-        $query = Student::with('vault')
+        $query = Student::with([
+            'vault',
+            'classGroupStudents.classGroup.semester.academicYear',
+            'mutations' => fn($q) => $q->where('status', MutationStatus::GRADUATED->value),
+        ])
             ->where('status', 'graduated')
             ->withMax('classGroupStudents as latest_exit_date', 'exit_date');
 
@@ -56,6 +61,18 @@ class StudentGraduationController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Kelas terakhir = penempatan pada semester terbaru (baris pindah kelas diabaikan).
+        $graduates->getCollection()->each(function (Student $student) {
+            $student->setRelation('lastPlacement', $student->classGroupStudents
+                ->whereNull('exit_reason')
+                ->filter(fn($row) => $row->classGroup?->semester)
+                ->sortByDesc(fn($row) => $row->classGroup->semester->start_date)
+                ->first());
+
+            // Tanggal lulus dari catatan mutasi; data lama tanpa mutasi memakai exit_date terakhir.
+            $student->graduation_date = $student->mutations->max('mutation_date') ?? $student->latest_exit_date;
+        });
+
         // Ambil daftar tahun kelulusan unik untuk dropdown filter, berdasarkan
         // exit_date terakhir tiap siswa yang berstatus 'graduated'
         $yearOptions = $this->getYearOptions();
@@ -68,13 +85,29 @@ class StudentGraduationController extends Controller
         return view('pages.admin.students.graduates.index', compact('graduates', 'search', 'filterYear', 'yearOptions'));
     }
 
-    public function show($id)
+    /**
+     * Modal detail alumni (dimuat lewat htmx dari tabel kelulusan).
+     */
+    public function show(string $id)
     {
-        $student = Student::with('vault', 'classGroupStudents.classGroup.concentration')
+        $student = Student::with([
+            'vault',
+            'concentration',
+            'guardians.vault',
+            'classGroupStudents.classGroup.semester.academicYear',
+            'mutations' => fn($q) => $q->where('status', MutationStatus::GRADUATED->value),
+        ])
             ->where('status', 'graduated')
             ->findOrFail($id);
 
-        return view('pages.admin.students.graduates.show', compact('student'));
+        $history = $student->classGroupStudents
+            ->filter(fn($row) => $row->classGroup?->semester)
+            ->sortBy(fn($row) => $row->classGroup->semester->start_date)
+            ->values();
+
+        $student->graduation_date = $student->mutations->max('mutation_date') ?? $history->max('exit_date');
+
+        return view('pages.admin.students.graduates.partials._show-modal', compact('student', 'history'));
     }
 
     /**

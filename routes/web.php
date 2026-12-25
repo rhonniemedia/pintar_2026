@@ -88,6 +88,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::
 
         Route::get('/floating', [StudentController::class, 'floating'])->name('floating.index');
         Route::get('/floating/export', [StudentController::class, 'exportFloating'])->name('floating.export');
+        Route::get('/floating/place', [\App\Http\Controllers\Admin\Students\FloatingPlacementController::class, 'form'])->name('floating.place.form');
+        Route::post('/floating/place', [\App\Http\Controllers\Admin\Students\FloatingPlacementController::class, 'store'])->name('floating.place.store');
         Route::get('/data/export', [StudentController::class, 'export'])->name('data.export');
 
         Route::get('/data/generate-nis-modal', [StudentController::class, 'generateNisModal'])->name('data.generate-nis-modal');
@@ -178,6 +180,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::
                 Route::get('/', [StudentMutationOutController::class, 'index'])->name('index');
                 Route::get('/create', [StudentMutationOutController::class, 'create'])->name('create');
                 Route::post('/', [StudentMutationOutController::class, 'store'])->name('store');
+                Route::get('/{id}', [StudentMutationOutController::class, 'show'])->name('show');
             });
         });
 

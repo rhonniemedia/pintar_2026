@@ -25,9 +25,21 @@ $typeLabel = $s->type === 'odd' ? 'Ganjil' : 'Genap';
 $ayName = $s->academicYear->name ?? '-';
 $sourceSemOptions[] = [
 'value' => $s->id,
-'label' => $s->code . ' · Semester ' . $typeLabel . ' · ' . $ayName
+'label' => $s->code . ' · Semester ' . $typeLabel . ' · ' . $ayName,
+'type' => $s->type,
+'ay' => (string) $s->academic_year_id,
 ];
 }
+
+$selectedType = (string) old('type', $isEdit ? $semester->type : '');
+$selectedAy = (string) old('academic_year_id', $isEdit ? $semester->academic_year_id : '');
+
+// Daftar awal semester sumber; setelah itu disaring ulang oleh Alpine.
+$filteredSourceOptions = array_values(array_filter($sourceSemOptions, fn($o) => match ($selectedType) {
+'even' => $o['type'] === 'odd' && $o['ay'] === $selectedAy,
+'odd' => $o['type'] === 'even',
+default => false,
+}));
 @endphp
 <div x-data="{ open: false }" x-init="setTimeout(() => open = true, 10)">
     <x-ui.modal show="open" maxWidth="lg">
@@ -53,7 +65,26 @@ $sourceSemOptions[] = [
         <form hx-post="{{ $isEdit ? route('admin.master-data.semester.update', $semester->id) : route('admin.master-data.semester.store') }}"
             hx-target="#modal-form-container"
             hx-swap="innerHTML"
-            x-data="{ saving: false, duplikat: {{ old('duplikat_rombel') ? 'true' : 'false' }} }"
+            x-data="{
+                saving: false,
+                duplikat: {{ old('duplikat_rombel') ? 'true' : 'false' }},
+                tipe: @js($selectedType),
+                tahun: @js($selectedAy),
+                sumber: @js($sourceSemOptions),
+                saring() {
+                    return this.sumber.filter(s => this.tipe === 'even'
+                        ? s.type === 'odd' && s.ay === this.tahun
+                        : this.tipe === 'odd' && s.type === 'even');
+                }
+            }"
+            @change="
+                const field = $event.target.name;
+                if (field === 'type' || field === 'academic_year_id') {
+                    if (field === 'type') tipe = $event.target.value;
+                    else tahun = $event.target.value;
+                    $dispatch('update-options', { name: 'sumber_semester_id', options: saring() });
+                }
+            "
             @htmx:before-request="saving = true"
             @htmx:after-request="saving = false"
             class="flex flex-col flex-1 overflow-hidden">
@@ -132,13 +163,18 @@ $sourceSemOptions[] = [
                             class="size-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer">
                         <span class="text-sm font-bold text-foreground">Duplikasi Rombel dari Semester Sebelumnya</span>
                     </label>
-                    <p class="text-xs text-secondary mt-1 ml-6.5">Rombel dari semester sumber akan disalin ke semester baru ini beserta kenaikan kelasnya (X &rarr; XI &rarr; XII).</p>
+                    {{-- Keterangan mengikuti tipe semester yang dipilih --}}
+                    <div class="text-xs text-secondary mt-1 ml-6.5">
+                        <p x-show="tipe === ''">Pilih tipe semester untuk melihat data apa saja yang akan disalin.</p>
+                        <p x-show="tipe === 'odd'" x-cloak><strong class="text-foreground">Ganjil:</strong> hanya rombel yang disalin, <strong class="text-foreground">tanpa siswa</strong>. Tingkat kelas naik (X &rarr; XI &rarr; XII), rombel X dibuat lagi, dan rombel XII lama tidak disalin. Sumbernya semester genap.</p>
+                        <p x-show="tipe === 'even'" x-cloak><strong class="text-foreground">Genap:</strong> rombel <strong class="text-foreground">beserta siswa aktif</strong> disalin, dengan tingkat kelas dan wali kelas yang sama. Sumbernya semester ganjil di tahun ajaran yang sama.</p>
+                    </div>
 
                     <div x-show="duplikat" x-cloak class="mt-3">
                         <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-2">Semester Sumber</label>
                         <x-ui.select
                             name="sumber_semester_id"
-                            :options="$sourceSemOptions"
+                            :options="$filteredSourceOptions"
                             value="{{ old('sumber_semester_id') }}"
                             placeholder="-- Pilih Semester Sumber --" />
                         @error('sumber_semester_id') <span class="text-xs text-error mt-1 block">{{ $message }}</span> @enderror

@@ -53,7 +53,7 @@
                     'variant' => 'danger',
                     'confirm' => [
                     'title' => 'Hapus Semester?',
-                    'message' => "Data semester '{$r->code}' akan dihapus permanen dan tidak dapat dikembalikan.",
+                    'message' => "Semester '{$r->code}' beserta rombel dan salinan penempatan siswanya akan dihapus permanen.",
                     'url' => route('admin.master-data.semester.destroy', $r->id),
                     ],
                     ],
@@ -135,7 +135,7 @@
                     @click="
                         ShowConfirm({
                             title: 'Hapus Semester?',
-                            message: 'Data semester \'{{ addslashes($r->code) }}\' akan dihapus permanen dan tidak dapat dikembalikan.',
+                            message: 'Data semester \'{{ addslashes($r->code) }}\' beserta rombel dan salinan penempatan siswanya akan dihapus permanen.',
                             confirmText: 'Ya, Hapus',
                             cancelText: 'Batal',
                         }, () => {

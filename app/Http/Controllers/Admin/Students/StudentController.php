@@ -114,7 +114,7 @@ class StudentController extends Controller
             'gender'            => 'required|in:L,P',
             'religion'          => ['required', Rule::enum(Religion::class)],
             'concentration_id'  => 'required|exists:core_concentrations,id',
-            'entry_date'        => 'required|date',
+            'entry_date'        => 'required|date|before_or_equal:+3 months',
             'entry_grade_level' => 'required|in:10,11,12',
             'registration_type' => 'required|in:new,transfer',
         ], [
@@ -233,8 +233,9 @@ class StudentController extends Controller
         $concentrationOptions = CoreConcentration::orderBy('name')->pluck('name', 'id');
 
         // Query khusus mencari siswa yang TIDAK terdaftar di rombel manapun pada semester yang sedang dilihat
-        $query = Student::with(['vault', 'concentration'])
+        $query = Student::with(['vault', 'concentration', 'classGroups.semester.academicYear'])
             ->where('status', '!=', 'graduated')
+            ->enrolledBy($this->academicPeriod->current())
             ->whereDoesntHave('activeClassGroup', function ($q) use ($semesterId) {
                 $q->where('semester_id', $semesterId);
             });
@@ -268,6 +269,7 @@ class StudentController extends Controller
 
         // 1. Ambil semua siswa tanpa rombel di semester ini
         $rawFloatingQuery = Student::where('status', '!=', 'graduated')
+            ->enrolledBy($this->academicPeriod->current())
             ->whereDoesntHave('activeClassGroup', function ($q) use ($semesterId) {
                 $q->where('semester_id', $semesterId);
             });
@@ -290,7 +292,7 @@ class StudentController extends Controller
             ->withQueryString();
 
         if ($request->header('HX-Request') && !$request->header('HX-History-Restore-Request')) {
-            return view('pages.admin.students.data.partials._table', compact('students'))->render();
+            return view('pages.admin.students.floating.partials._table', compact('students'))->render();
         }
 
         return view('pages.admin.students.floating.index', array_merge(
@@ -333,6 +335,7 @@ class StudentController extends Controller
 
         $query = Student::with(['vault', 'concentration', 'guardians.vault'])
             ->where('status', '!=', 'graduated')
+            ->enrolledBy($this->academicPeriod->current())
             ->whereDoesntHave('activeClassGroup', function ($q) use ($semesterId) {
                 $q->where('semester_id', $semesterId);
             });

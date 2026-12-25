@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin\Master;
 
+use App\Enums\Student\StudentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ClassGroup;
 use App\Models\CoreAcademicYear;
@@ -9,11 +10,14 @@ use App\Models\CoreConcentration;
 use App\Models\CoreSemester;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
+use App\Services\SemesterChain;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\Rule;
 
 class MasterDataController extends Controller
@@ -177,6 +181,15 @@ class MasterDataController extends Controller
             );
         }
 
+        // Foreign key bersifat cascade, jadi isinya harus dicek sebelum menghapus.
+        if ($this->adaDataTerkait(['academic_year_id'], [$academicYear->id])) {
+            return $this->htmxAlertResponse(
+                icon: 'error',
+                title: 'Tidak Bisa Dihapus',
+                text: 'Tahun ajaran ini sudah berisi semester atau data lain. Hapus isinya terlebih dahulu.'
+            );
+        }
+
         try {
             $academicYear->delete();
         } catch (QueryException $e) {
@@ -239,16 +252,32 @@ class MasterDataController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'academic_year_id'   => 'required|exists:core_academic_years,id',
-            'type'               => 'required|in:odd,even',
+            'type'               => ['required', 'in:odd,even', Rule::unique('core_semesters', 'type')
+                ->where('academic_year_id', $request->input('academic_year_id'))],
             'code'               => 'required|string|max:20|unique:core_semesters,code',
             'start_date'         => 'required|date',
             'end_date'           => 'required|date|after:start_date',
             'status'             => 'nullable|in:active,inactive', // Tambahan validasi status
             'duplikat_rombel'    => 'nullable|boolean',
-            // 'sumber_semester_id' wajib diisi jika 'duplikat_rombel' dicentang
-            'sumber_semester_id' => 'nullable|uuid|required_if:duplikat_rombel,1|exists:core_semesters,id',
+            // Semester genap: sumber harus semester ganjil di tahun ajaran yang sama.
+            // Semester ganjil: sumber harus semester genap (awal kenaikan kelas).
+            'sumber_semester_id' => [
+                'exclude_unless:duplikat_rombel,1',
+                'required',
+                'uuid',
+                Rule::exists('core_semesters', 'id')->where(function ($query) use ($request) {
+                    if ($request->input('type') === 'even') {
+                        $query->where('type', 'odd')
+                            ->where('academic_year_id', $request->input('academic_year_id'));
+                    } else {
+                        $query->where('type', 'even');
+                    }
+                }),
+            ],
         ], [
-            'sumber_semester_id.required_if' => 'Pilih semester sumber untuk duplikasi rombel.',
+            'type.unique'                 => 'Semester tipe ini sudah ada pada tahun ajaran tersebut.',
+            'sumber_semester_id.required' => 'Pilih semester sumber untuk duplikasi rombel.',
+            'sumber_semester_id.exists'   => 'Semester sumber tidak sesuai. Semester genap menyalin dari semester ganjil di tahun ajaran yang sama, semester ganjil menyalin dari semester genap.',
         ]);
 
         if ($validator->fails()) {
@@ -265,8 +294,6 @@ class MasterDataController extends Controller
         $pesan = 'Semester baru berhasil ditambahkan.';
 
         DB::transaction(function () use ($request, &$pesan) {
-            $activeSemester = CoreSemester::where('status', 'active')->first();
-
             $newSemester = CoreSemester::create([
                 'academic_year_id' => $request->academic_year_id,
                 'type'             => $request->type,
@@ -276,10 +303,8 @@ class MasterDataController extends Controller
                 'status'           => $request->status ?? 'inactive',
             ]);
 
-            // Isi next_id pada semester yang aktif sebelumnya
-            if ($activeSemester) {
-                $activeSemester->update(['next_id' => $newSemester->id]);
-            }
+            // Susun ulang rantai next_id (dipakai menu kenaikan kelas)
+            app(SemesterChain::class)->sync();
 
             // Nonaktifkan semester lain jika yang baru ini diset Aktif
             if ($request->status === 'active') {
@@ -287,12 +312,17 @@ class MasterDataController extends Controller
                     ->update(['status' => 'inactive']);
             }
 
-            // Duplikasi rombongan belajar (ClassGroup) dari semester sebelumnya, jika diminta.
-            // Logika kenaikan tingkat kelas (10 -> 11 -> 12) mengikuti fitur duplikasi
-            // pada Tahun Ajaran di aplikasi sebelumnya, sekarang diturunkan ke level Semester.
-            if ($request->boolean('duplikat_rombel') && $request->sumber_semester_id) {
-                $this->duplikatRombelDariSemester($request->sumber_semester_id, $newSemester->id);
-                $pesan = 'Semester baru dan duplikasi rombel berhasil dibuat.';
+            // Duplikasi rombel jika diminta:
+            // - genap  : rombel + siswa aktif disalin, tingkat kelas tetap
+            // - ganjil : hanya rombel yang disalin, tingkat kelas naik
+            if ($request->boolean('duplikat_rombel')) {
+                if ($newSemester->isEven()) {
+                    [$jumlahRombel, $jumlahSiswa] = $this->salinRombelBesertaSiswa($request->sumber_semester_id, $newSemester);
+                    $pesan = "Semester genap dibuat. {$jumlahRombel} rombel dan {$jumlahSiswa} siswa aktif disalin.";
+                } else {
+                    $this->duplikatRombelDenganKenaikanKelas($request->sumber_semester_id, $newSemester->id);
+                    $pesan = 'Semester ganjil dibuat. Rombel disalin tanpa siswa.';
+                }
             }
         });
 
@@ -306,14 +336,61 @@ class MasterDataController extends Controller
     }
 
     /**
-     * Duplikasi rombongan belajar (ClassGroup) dari semester sumber ke semester baru,
+     * Semester genap: salin rombel apa adanya (tingkat, nama, wali kelas)
+     * beserta siswa yang masih aktif. Baris penempatan lama tidak diubah.
+     *
+     * @return array{0: int, 1: int} jumlah rombel dan siswa yang disalin
+     */
+    private function salinRombelBesertaSiswa(string $sumberSemesterId, CoreSemester $semesterBaru): array
+    {
+        $jumlahRombel = 0;
+        $jumlahSiswa  = 0;
+
+        foreach (ClassGroup::where('semester_id', $sumberSemesterId)->get() as $rombel) {
+            $rombelBaru = ClassGroup::create([
+                'semester_id'         => $semesterBaru->id,
+                'concentration_id'    => $rombel->concentration_id,
+                'homeroom_teacher_id' => $rombel->homeroom_teacher_id,
+                'grade_level'         => $rombel->grade_level,
+                'name'                => $rombel->name,
+                'group_number'        => $rombel->group_number,
+            ]);
+            $jumlahRombel++;
+
+            // activeStudents() masih menyertakan siswa lulus, jadi disaring lagi.
+            $siswaIds = $rombel->activeStudents()
+                ->where('acd_students.status', StudentStatus::ACTIVE->value)
+                ->pluck('acd_students.id');
+
+            // Insert langsung karena tabel pivot memakai primary key UUID,
+            // yang tidak diisi otomatis oleh attach().
+            $baris = $siswaIds->map(fn($studentId) => [
+                'id'             => (string) Str::uuid(),
+                'student_id'     => $studentId,
+                'class_group_id' => $rombelBaru->id,
+                'entry_date'     => $semesterBaru->start_date,
+                'created_at'     => now(),
+                'updated_at'     => now(),
+            ])->all();
+
+            if ($baris) {
+                DB::table('acd_class_group_students')->insert($baris);
+                $jumlahSiswa += count($baris);
+            }
+        }
+
+        return [$jumlahRombel, $jumlahSiswa];
+    }
+
+    /**
+     * Semester ganjil: salin rombel (tanpa siswa) dari semester sumber ke semester baru,
      * sekaligus menerapkan kenaikan tingkat kelas (10 -> 11 -> 12).
      *
      * Catatan skema: `grade_level` pada acd_class_groups adalah string angka ('10','11','12'),
      * bukan relasi ke tabel Kelas terpisah. Namun field `name` (contoh: 'X RPL 1') masih
      * memakai penomoran romawi, sehingga penggantian nama rombel tetap memakai romawi.
      */
-    private function duplikatRombelDariSemester(string $sumberSemesterId, string $semesterBaruId): void
+    private function duplikatRombelDenganKenaikanKelas(string $sumberSemesterId, string $semesterBaruId): void
     {
         // Mapping kenaikan tingkat (grade_level). Tingkat 12 tidak naik (lulus).
         $kenaikanGrade = [
@@ -394,16 +471,20 @@ class MasterDataController extends Controller
 
         $validator = Validator::make($request->all(), [
             'academic_year_id' => 'required|exists:core_academic_years,id',
-            'type'             => 'required|in:odd,even',
+            'type'             => ['required', 'in:odd,even', Rule::unique('core_semesters', 'type')
+                ->where('academic_year_id', $request->input('academic_year_id'))
+                ->ignore($semester->id)],
             'code'             => 'required|string|max:20|unique:core_semesters,code,' . $semester->id,
             'start_date'       => 'required|date',
             'end_date'         => 'required|date|after:start_date',
             'status'           => 'nullable|in:active,inactive', // Tambahan validasi status
+        ], [
+            'type.unique' => 'Semester tipe ini sudah ada pada tahun ajaran tersebut.',
         ]);
 
         if ($validator->fails()) {
             return $this->renderModalWithErrors(
-                'pages.admin.master.partials._modal-semester-edit',
+                'pages.admin.master.partials._modal-semester',
                 $validator,
                 [
                     'semester'      => $semester,
@@ -427,6 +508,8 @@ class MasterDataController extends Controller
                 CoreSemester::where('id', '!=', $semester->id)
                     ->update(['status' => 'inactive']);
             }
+
+            app(SemesterChain::class)->sync();
         });
 
         return $this->htmxAlertResponse(
@@ -439,36 +522,88 @@ class MasterDataController extends Controller
     }
 
     /**
-     * Hapus data Semester.
+     * Hapus data Semester beserta rombelnya, hanya jika semua rombel kosong.
      */
     public function destroySemester(string $id): Response
     {
-        $semester = CoreSemester::find($id);
-
-        if (! $semester) {
-            return $this->htmxAlertResponse(
-                icon: 'error',
-                title: 'Gagal!',
-                text: 'Data semester tidak ditemukan atau sudah dihapus sebelumnya.'
-            );
-        }
-
         try {
-            $semester->delete();
+            return DB::transaction(function () use ($id) {
+                $semester = CoreSemester::lockForUpdate()->find($id);
+
+                if (! $semester) {
+                    return $this->htmxAlertResponse(
+                        icon: 'error',
+                        title: 'Gagal!',
+                        text: 'Data semester tidak ditemukan atau sudah dihapus sebelumnya.'
+                    );
+                }
+
+                if ($semester->status === 'active') {
+                    return $this->htmxAlertResponse(
+                        icon: 'error',
+                        title: 'Tidak Bisa Dihapus',
+                        text: 'Semester aktif tidak boleh dihapus.'
+                    );
+                }
+
+                $rombelIds = ClassGroup::where('semester_id', $semester->id)
+                    ->lockForUpdate()
+                    ->pluck('id');
+
+                // Baris penempatan apa pun (termasuk riwayat pindah kelas) memblokir
+                // penghapusan, karena foreign key akan ikut menghapusnya (cascade).
+                $adaSiswa = DB::table('acd_class_group_students')
+                    ->whereIn('class_group_id', $rombelIds)
+                    ->exists();
+
+                if ($adaSiswa) {
+                    return $this->htmxAlertResponse(
+                        icon: 'error',
+                        title: 'Tidak Bisa Dihapus',
+                        text: 'Masih ada siswa di dalam rombel semester ini.'
+                    );
+                }
+
+                ClassGroup::whereIn('id', $rombelIds)->delete();
+                $semester->delete();
+                app(SemesterChain::class)->sync();
+
+                return $this->htmxAlertResponse(
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: "Semester dan {$rombelIds->count()} rombel berhasil dihapus.",
+                    refreshTable: true
+                );
+            });
         } catch (QueryException $e) {
+            report($e);
+
             return $this->htmxAlertResponse(
                 icon: 'error',
                 title: 'Tidak Bisa Dihapus',
-                text: 'Semester ini masih terhubung dengan data lain. Hapus data terkait terlebih dahulu.'
+                text: 'Semester atau rombelnya masih terhubung dengan data lain. Tidak ada data yang dihapus.'
             );
         }
+    }
 
-        return $this->htmxAlertResponse(
-            icon: 'success',
-            title: 'Berhasil!',
-            text: 'Data semester berhasil dihapus.',
-            refreshTable: true
-        );
+    /**
+     * Cek semua tabel: adakah kolom berakhiran tertentu yang menunjuk ke ID ini?
+     */
+    private function adaDataTerkait(array $akhiranKolom, array $ids, array $abaikan = []): bool
+    {
+        return collect(Schema::getTables())
+            ->pluck('name')
+            ->unique()
+            ->diff($abaikan)
+            ->contains(function (string $tabel) use ($akhiranKolom, $ids) {
+                foreach (Schema::getColumnListing($tabel) as $kolom) {
+                    if (Str::endsWith($kolom, $akhiranKolom) && DB::table($tabel)->whereIn($kolom, $ids)->exists()) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
     }
 
     /* ============================================================
@@ -601,12 +736,14 @@ class MasterDataController extends Controller
      */
     private function renderModalWithErrors(string $view, $validator, array $data = []): View
     {
-        $view = view($view, $data);
+        // old() membaca dari session; now() membuatnya hanya berlaku di request ini.
+        session()->now('_old_input', request()->except('_token', '_method'));
 
-        $view->with('errors', $validator->errors());
-        $view->with('input', $validator->getData());
+        // @error butuh ViewErrorBag. Dibagikan lewat share() agar komponen
+        // seperti x-ui.select juga bisa membacanya.
+        view()->share('errors', (new ViewErrorBag())->put('default', $validator->errors()));
 
-        return $view;
+        return view($view, $data);
     }
 
     /**

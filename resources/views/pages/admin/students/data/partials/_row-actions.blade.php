@@ -1,5 +1,5 @@
 {{-- File: resources/views/pages/admin/students/data/partials/_row-actions.blade.php --}}
-{{-- Satu sumber definisi aksi untuk baris desktop & kartu mobile. Param: $r, $rombel, $labeled (opsional) --}}
+{{-- Satu sumber definisi aksi untuk baris desktop & kartu mobile. Param: $r, $rombel, $labeled, $placeable, $transferable (opsional) --}}
 @php
 $hasRombel = $rombel !== '-';
 $modal = fn ($url) => ['hx-get' => $url, 'hx-target' => '#modal-container', 'hx-swap' => 'outerHTML'];
@@ -8,12 +8,22 @@ $modal = fn ($url) => ['hx-get' => $url, 'hx-target' => '#modal-container', 'hx-
 $editGroup = $hasRombel ? 'Edit & Delete' : 'Hapus';
 
 $actions = [
+// Tempatkan hanya muncul di halaman siswa mengambang (param $placeable)
+['label' => 'Tempatkan ke Rombel', 'icon' => 'user-plus', 'group' => 'Penempatan', 'show' => $placeable ?? false, 'attrs' => [
+'hx-get' => route('admin.students.floating.place.form', ['student_ids' => [$r->id]]),
+'hx-target' => 'body',
+'hx-swap' => 'beforeend',
+]],
+
 ['label' => 'Data Peserta Didik', 'icon' => 'user', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.personal', $r->id))],
 ['label' => 'Data Orang Tua', 'icon' => 'users', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.guardian', $r->id))],
 
 // Edit hanya untuk siswa yang punya rombel (bukan siswa mengambang)
 ['label' => 'Edit Data', 'icon' => 'file-pen-line', 'group' => $editGroup, 'show' => $hasRombel, 'attrs' => $modal(route('admin.students.edit.personal', $r->id))],
 ['label' => 'Edit Foto', 'icon' => 'camera', 'group' => $editGroup, 'show' => $hasRombel, 'attrs' => $modal(route('admin.students.edit.photo', $r->id))],
+
+// Mutasi Keluar hanya muncul jika param $transferable bernilai true
+['label' => 'Mutasi Keluar', 'icon' => 'log-out', 'group' => $editGroup, 'variant' => 'danger', 'show' => $transferable ?? false, 'attrs' => $modal(route('admin.students.transfer.out.create', ['student_id' => $r->id]))],
 
 ['label' => 'Hapus Data', 'icon' => 'trash-2', 'group' => $editGroup, 'variant' => 'danger', 'disabled' => true, 'attrs' => [
 'hx-delete' => route('admin.students.data.destroy', $r->id),

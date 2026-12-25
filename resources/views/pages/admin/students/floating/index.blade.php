@@ -49,7 +49,7 @@
             </button>
             @else
             {{-- Tombol Segarkan (Untuk Non-Superadmin) --}}
-            <a href="{{ route('admin.students.data.index') }}"
+            <a href="{{ route('admin.students.floating.index') }}"
                 title="Segarkan halaman"
                 onclick="document.getElementById('refresh-icon').classList.add('animate-spin');"
                 class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 ring-1 ring-border hover:ring-primary rounded-full text-foreground font-semibold text-xs sm:text-sm transition-all bg-white cursor-pointer whitespace-nowrap">
@@ -185,7 +185,7 @@
             </div>
         </div>
 
-        @include('pages.admin.students.data.partials._table', compact('students'))
+        @include('pages.admin.students.floating.partials._table', compact('students'))
 
     </div>
 

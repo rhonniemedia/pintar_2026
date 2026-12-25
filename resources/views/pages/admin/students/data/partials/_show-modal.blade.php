@@ -1,7 +1,80 @@
+@php
+$v = $student->vault;
+$t = fn ($x) => filled($x) ? $x : '-';
+$date = fn ($d) => $d ? \Carbon\Carbon::parse($d)->translatedFormat('d F Y') : '-';
+
+$tabs = [
+['key' => 'personal', 'label' => 'Identitas', 'icon' => 'user', 'sections' => [
+['title' => 'Data pribadi', 'icon' => 'user', 'items' => [
+['Nama lengkap', $t($student->name)],
+['Nama panggilan', $t($student->nick_name)],
+['Jenis kelamin', $t($student->gender?->label())],
+['Tempat lahir', $t($v?->pob_encrypted)],
+['Tanggal lahir', $date($v?->dob_encrypted)],
+['Agama', $t($v?->religion?->label())],
+['NIK', $t($v?->nik_encrypted)],
+['Anak ke', $t($student->child_order)],
+['Jumlah saudara', $t($student->number_of_siblings)],
+]],
+]],
+['key' => 'academic', 'label' => 'Akademik', 'icon' => 'graduation-cap', 'sections' => [
+['title' => 'Akademik', 'icon' => 'graduation-cap', 'items' => [
+['Rombel saat ini', optional($student->activeClassGroup->first())->name ?? 'Belum memiliki rombel'],
+['Jurusan', $t($student->concentration?->name)],
+['Tanggal masuk', $date($student->entry_date)],
+['Jenis pendaftaran', $t($student->registration_type?->label())],
+['Tingkat masuk', $t($student->entry_grade_level)],
+]],
+['title' => 'Riwayat sekolah asal', 'icon' => 'school', 'items' => [
+['Sekolah asal', $t($student->previous_school)],
+['NPSN sekolah asal', $t($student->previous_school_npsn)],
+['Kota asal', $t($student->previous_school_city)],
+['Provinsi asal', $t($student->previous_school_province)],
+['Nomor ijazah', $t($student->graduation_certificate_number)],
+['Tahun ijazah', $t($student->graduation_year)],
+]],
+]],
+['key' => 'contact', 'label' => 'Alamat', 'icon' => 'map-pin', 'sections' => [
+['title' => 'Kontak', 'icon' => 'phone', 'items' => [
+['Telepon / WhatsApp', $t($v?->phone_number_encrypted)],
+['Email', $t($v?->email_encrypted)],
+]],
+['title' => 'Alamat', 'icon' => 'map-pin', 'items' => [
+['Alamat', $t($v?->address_encrypted)],
+['RT / RW', $t($v?->rt_encrypted) . ' / ' . $t($v?->rw_encrypted)],
+['Desa / kelurahan', $t($v?->village_encrypted)],
+['Kecamatan', $t($v?->district_encrypted)],
+['Kabupaten / kota', $t($v?->regency_encrypted)],
+['Provinsi', $t($v?->province_encrypted)],
+['Kode pos', $t($v?->postal_code_encrypted)],
+]],
+['title' => 'Tempat tinggal', 'icon' => 'home', 'items' => [
+['Jenis tempat tinggal', $t($student->residence_type?->label())],
+['Transportasi', $t($student->transportation?->label())],
+['Jarak ke sekolah', $t($student->distance_to_school?->label())],
+]],
+]],
+['key' => 'health', 'label' => 'Kesehatan', 'icon' => 'activity', 'sections' => [
+['title' => 'Kesehatan', 'icon' => 'activity', 'items' => [
+['Tinggi badan', $student->height ? $student->height . ' cm' : '-'],
+['Berat badan', $student->weight ? $student->weight . ' kg' : '-'],
+['Golongan darah', $t($student->blood_type)],
+['Kondisi khusus', $student->is_special_condition === 'yes' ? ($student->special_condition_type?->label() ?? 'Ada kondisi khusus') : 'Tidak ada (normal)', $student->is_special_condition === 'yes' ? $student->condition_description : null],
+['Riwayat penyakit', $t($student->medical_history)],
+]],
+['title' => 'Minat dan bakat', 'icon' => 'star', 'items' => [
+['Minat seni', $t($student->interest_art)],
+['Minat olahraga', $t($student->interest_sport)],
+['Minat organisasi', $t($student->interest_organization)],
+['Ekstrakurikuler', $t($student->extracurricular_choice)],
+]],
+]],
+];
+@endphp
 <div id="modal-container"
     x-data="{ 
         open: false,
-        activeTab: 'identitas',
+        tab: 'personal',
         closeModal() {
             this.open = false;
             setTimeout(() => document.getElementById('modal-container').outerHTML = '<div id=\'modal-container\'></div>', 300);
@@ -9,9 +82,9 @@
     }"
     x-init="setTimeout(() => open = true, 50)">
 
-    <x-ui.modal show="open" maxWidth="3xl">
+    <x-ui.modal show="open" maxWidth="2xl">
         {{-- Modal Header --}}
-        <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-border bg-slate-50/50 shrink-0">
+        <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3 bg-white shrink-0">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 @php
                 $initials = strtoupper(substr($student->name, 0, 2));
@@ -39,257 +112,7 @@
             </button>
         </div>
 
-        {{-- Tab Navigation --}}
-        <div class="sticky top-0 z-20 bg-white border-b border-border shadow-sm">
-            {{-- Menggunakan flex-wrap agar otomatis turun/menyesuaikan di layar kecil --}}
-            <div class="flex flex-wrap items-center gap-2 px-4 sm:px-6 py-3">
-
-                {{-- Tambahkan flex-auto dan justify-center pada setiap button --}}
-                <button @click="activeTab = 'identitas'"
-                    class="flex-auto flex justify-center items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'identitas' 
-                ? 'bg-primary text-white shadow-sm shadow-primary/30 ring-2 ring-primary/20' 
-                : 'bg-slate-100 text-secondary hover:bg-slate-200'">
-                    <i data-lucide="user" class="size-3.5 sm:size-4"></i>
-                    <span>Identitas Diri</span>
-                </button>
-
-                <button @click="activeTab = 'akademik'"
-                    class="flex-auto flex justify-center items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'akademik' 
-                ? 'bg-primary text-white shadow-sm shadow-primary/30 ring-2 ring-primary/20' 
-                : 'bg-slate-100 text-secondary hover:bg-slate-200'">
-                    <i data-lucide="graduation-cap" class="size-3.5 sm:size-4"></i>
-                    <span>Akademik & Riwayat</span>
-                </button>
-
-                <button @click="activeTab = 'kontak'"
-                    class="flex-auto flex justify-center items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'kontak' 
-                ? 'bg-primary text-white shadow-sm shadow-primary/30 ring-2 ring-primary/20' 
-                : 'bg-slate-100 text-secondary hover:bg-slate-200'">
-                    <i data-lucide="map-pin" class="size-3.5 sm:size-4"></i>
-                    <span>Kontak & Alamat</span>
-                </button>
-
-                <button @click="activeTab = 'kesehatan'"
-                    class="flex-auto flex justify-center items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
-                    :class="activeTab === 'kesehatan' 
-                ? 'bg-primary text-white shadow-sm shadow-primary/30 ring-2 ring-primary/20' 
-                : 'bg-slate-100 text-secondary hover:bg-slate-200'">
-                    <i data-lucide="activity" class="size-3.5 sm:size-4"></i>
-                    <span>Kesehatan & Minat</span>
-                </button>
-
-            </div>
-        </div>
-
-        {{-- Tab Contents --}}
-        {{-- 'grid' membuat ke-4 panel bertumpuk di 1 sel yang sama, sehingga saat Alpine
-             menjalankan transisi fade (panel lama & baru sempat tampil bersamaan), keduanya
-             saling menimpa alih-alih mendorong tinggi kontainer — inilah yang sebelumnya
-             membuat modal terlihat "melebar" sesaat. scrollbar-gutter mencegah lompatan lebar
-             tambahan saat scrollbar vertikal muncul/hilang antar tab. --}}
-        <div class="grid p-4 sm:p-6 overflow-y-auto max-h-[55vh] sm:max-h-[60vh] bg-slate-50/30 flex-1 [scrollbar-gutter:stable]">
-
-            {{-- TAB 1: IDENTITAS DIRI --}}
-            <div x-show="activeTab === 'identitas'" x-transition.opacity class="col-start-1 row-start-1">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Nama Lengkap</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->name }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Nama Panggilan</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->nick_name ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Jenis Kelamin</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->gender?->label() ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Tempat, Tanggal Lahir</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->vault->pob_encrypted ?? '-' }},
-                            {{ $student->vault->dob_encrypted ? \Carbon\Carbon::parse($student->vault->dob_encrypted)->translatedFormat('d F Y') : '-' }}
-                        </p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Agama</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->vault->religion?->label() ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Nomor Induk Kependudukan (NIK)</label>
-                        <p class="text-sm font-medium text-foreground leading-snug font-mono">{{ $student->vault->nik_encrypted ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Anak Ke / Jumlah Saudara</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->child_order ?? '-' }} dari {{ $student->number_of_siblings ?? '-' }} bersaudara
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- TAB 2: AKADEMIK & RIWAYAT --}}
-            <div x-show="activeTab === 'akademik'" x-transition.opacity x-cloak class="col-start-1 row-start-1">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Rombongan Belajar Saat Ini</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ optional($student->activeClassGroup->first())->name ?? 'Belum memiliki Rombel' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Konsentrasi Keahlian (Jurusan)</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->concentration->name ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Tanggal Masuk</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->entry_date ? \Carbon\Carbon::parse($student->entry_date)->translatedFormat('d F Y') : '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Jenis Pendaftaran & Tingkat Masuk</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->registration_type?->label() ?? '-' }} (Tingkat {{ $student->entry_grade_level }})
-                        </p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 pt-5 mt-5 border-t border-border/70">
-                    <i data-lucide="school" class="size-4 text-secondary"></i>
-                    <h4 class="font-bold text-foreground text-sm">Riwayat Sekolah Asal</h4>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Sekolah Asal</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->previous_school ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">NPSN Sekolah Asal</label>
-                        <p class="text-sm font-medium text-foreground leading-snug font-mono">{{ $student->previous_school_npsn ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Kota / Provinsi Asal</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->previous_school_city ?? '-' }} / {{ $student->previous_school_province ?? '-' }}
-                        </p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Nomor / Tahun Ijazah</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->graduation_certificate_number ?? '-' }} ({{ $student->graduation_year ?? '-' }})
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- TAB 3: KONTAK & ALAMAT --}}
-            <div x-show="activeTab === 'kontak'" x-transition.opacity x-cloak class="col-start-1 row-start-1">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Nomor Telepon / WhatsApp</label>
-                        <p class="text-sm font-medium text-foreground leading-snug font-mono">{{ $student->vault->phone_number_encrypted ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Email</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->vault->email_encrypted ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Jenis Tempat Tinggal</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->residence_type?->label() ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Moda Transportasi</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->transportation?->label() ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Jarak ke Sekolah</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->distance_to_school?->label() ?? '-' }}</p>
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1.5 px-1">Alamat Lengkap</label>
-                    <div class="flex items-start gap-2.5 bg-white border border-border rounded-xl p-3.5">
-                        <i data-lucide="map-pin" class="size-4 text-secondary shrink-0 mt-0.5"></i>
-                        <p class="text-sm font-medium text-foreground leading-relaxed">
-                            {{ $student->vault->address_encrypted ?? '-' }}<br>
-                            RT. {{ $student->vault->rt_encrypted ?? '-' }} / RW. {{ $student->vault->rw_encrypted ?? '-' }},
-                            Kel/Desa {{ $student->vault->village_encrypted ?? '-' }},<br>
-                            Kec. {{ $student->vault->district_encrypted ?? '-' }},
-                            {{ $student->vault->regency_encrypted ?? '-' }},<br>
-                            Prov. {{ $student->vault->province_encrypted ?? '-' }}
-                            {{ $student->vault->postal_code_encrypted ? ' - ' . $student->vault->postal_code_encrypted : '' }}
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            {{-- TAB 4: KESEHATAN & MINAT --}}
-            <div x-show="activeTab === 'kesehatan'" x-transition.opacity x-cloak class="col-start-1 row-start-1">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Tinggi / Berat Badan</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">
-                            {{ $student->height ? $student->height . ' cm' : '-' }} /
-                            {{ $student->weight ? $student->weight . ' kg' : '-' }}
-                        </p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Golongan Darah</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->blood_type ?? '-' }}</p>
-                    </div>
-                </div>
-
-                <div class="mt-3">
-                    <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1.5 px-1">Kondisi Khusus / Disabilitas</label>
-                    @if($student->is_special_condition === 'yes')
-                    <div class="bg-warning/10 border border-warning/30 p-3.5 rounded-xl flex gap-2.5">
-                        <i data-lucide="alert-triangle" class="size-4 text-warning-dark shrink-0 mt-0.5"></i>
-                        <div>
-                            <p class="text-sm font-bold text-warning-dark">{{ $student->special_condition_type?->label() ?? 'Ada Kondisi Khusus' }}</p>
-                            <p class="text-sm text-foreground mt-1">{{ $student->condition_description ?? 'Tidak ada keterangan tambahan.' }}</p>
-                        </div>
-                    </div>
-                    @else
-                    <div class="bg-white border border-border rounded-xl p-3.5 flex items-center gap-2.5">
-                        <i data-lucide="check-circle-2" class="size-4 text-emerald-600 shrink-0"></i>
-                        <p class="text-sm font-medium text-foreground">Tidak ada kondisi khusus (Normal)</p>
-                    </div>
-                    @endif
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3 sm:col-span-2">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Riwayat Penyakit</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->medical_history ?? '-' }}</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 pt-5 mt-5 border-t border-border/70">
-                    <i data-lucide="star" class="size-4 text-secondary"></i>
-                    <h4 class="font-bold text-foreground text-sm">Minat & Bakat</h4>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Minat Seni</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->interest_art ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Minat Olahraga</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->interest_sport ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Minat Organisasi</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->interest_organization ?? '-' }}</p>
-                    </div>
-                    <div class="bg-white border border-border rounded-xl px-3.5 py-3">
-                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-1">Pilihan Ekstrakurikuler</label>
-                        <p class="text-sm font-medium text-foreground leading-snug">{{ $student->extracurricular_choice ?? '-' }}</p>
-                    </div>
-                </div>
-            </div>
-
-        </div>
+        <x-ui.detail-tabs :tabs="$tabs" />
 
         {{-- Footer Modal --}}
         <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex items-center justify-end shrink-0">

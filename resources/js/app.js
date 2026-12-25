@@ -1,12 +1,21 @@
 import Alpine from 'alpinejs'
 import collapse from '@alpinejs/collapse'
-import 'htmx.org'
+import htmx from 'htmx.org'
 
 // Lucide
 import { createIcons, icons } from 'lucide'
 
 // Simpan referensi agar bisa dipanggil ulang dari mana saja (misal dari x-init Alpine)
 window.renderIcons = () => createIcons({ icons })
+
+// htmx harus global karena dipanggil dari Blade, mis. htmx.ajax() pada tombol Hapus
+window.htmx = htmx
+
+// Kirim token CSRF di setiap request htmx (termasuk DELETE)
+document.addEventListener('htmx:configRequest', (event) => {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content
+    if (token) event.detail.headers['X-CSRF-TOKEN'] = token
+})
 
 // Alpine
 window.Alpine = Alpine

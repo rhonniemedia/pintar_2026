@@ -46,30 +46,27 @@ $resignedReasons = [
 ];
 @endphp
 
-{{-- KONTANER UTAMA: Menggantikan <x-ui.modal> agar bisa h-full di mobile --}}
 <div id="modal-container"
-    x-data="{ 
+    x-data="{
         open: false,
         closeModal() {
             this.open = false;
-            setTimeout(() => {
-                const container = document.getElementById('modal-container');
-                if (container) container.innerHTML = '';
-            }, 200);
         }
     }"
-    x-init="setTimeout(() => open = true, 50)"
-    x-show="open"
-    x-cloak
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 bg-black/60"
-    x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-    x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
-    @click.self="closeModal()"
+    x-init="
+        setTimeout(() => open = true, 50);
+        $watch('open', value => {
+            if (!value) {
+                setTimeout(() => {
+                    const container = document.getElementById('modal-container');
+                    if (container) container.innerHTML = '';
+                }, 250);
+            }
+        });
+    "
     @close-modal.window="closeModal()">
 
-    {{-- KOTAK MODAL: h-full di HP, max-h-[90vh] di PC --}}
-    <div class="bg-white sm:rounded-2xl w-full sm:max-w-2xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-
+    <x-ui.modal show="open" maxWidth="2xl">
         {{-- Header Modal --}}
         <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-border bg-slate-50/50 shrink-0">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -87,7 +84,7 @@ $resignedReasons = [
             </button>
         </div>
 
-        {{-- Form HTMX: flex-1 dan min-h-0 agar mengisi sisa ruang --}}
+        {{-- Form HTMX --}}
         <form id="form-mutasi-keluar"
             hx-post="{{ route('admin.students.transfer.out.store') }}"
             hx-target="#modal-container"
@@ -98,24 +95,29 @@ $resignedReasons = [
             @htmx:after-request="saving = false">
             @csrf
 
-            {{-- Body Modal: flex-1 agar mendesak footer ke bawah --}}
+            {{-- Body Modal --}}
             <div class="block p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 sm:space-y-5 [scrollbar-gutter:stable]">
 
                 {{-- Alert Peringatan --}}
                 <div class="flex gap-2.5 sm:gap-3 items-start bg-warning/10 border border-warning/30 rounded-xl px-3.5 sm:px-4 py-3 sm:py-3.5">
                     <i data-lucide="alert-circle" class="text-warning-dark size-4 sm:size-5 mt-0.5 flex-shrink-0"></i>
                     <p class="text-xs sm:text-sm font-medium text-warning-dark leading-relaxed">
-                        Pastikan data sudah benar. Memproses mutasi akan mengubah status aktif siswa dan mengeluarkannya dari rombongan belajar saat ini.
+                        Pastikan data sudah benar. Memproses mutasi akan mengubah status aktif siswa. Jika siswa masih punya rombel, ia juga dikeluarkan dari rombel tersebut.
                     </p>
                 </div>
 
                 {{-- Pilih Siswa --}}
                 <div>
                     <label class="block text-[10px] sm:text-xs font-bold text-secondary uppercase tracking-wider mb-1.5">Peserta Didik Aktif <span class="text-error">*</span></label>
+                    @isset($selected)
+                    <input type="hidden" name="student_id" value="{{ $selected->id }}">
+                    <p class="w-full bg-muted border border-border rounded-xl px-3.5 py-2.5 text-sm font-semibold text-foreground">{{ $selected->name }} (NIS: {{ $selected->nis ?? '-' }})</p>
+                    @else
                     <x-ui.searchable-select
                         name="student_id"
                         :options="$studentOptions"
                         placeholder="— Cari dan Pilih Peserta Didik —" />
+                    @endisset
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -197,7 +199,7 @@ $resignedReasons = [
 
             </div>
 
-            {{-- Footer Modal: shrink-0 agar tidak terdorong dan selalu stay di bawah --}}
+            {{-- Footer Modal --}}
             <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-3 shrink-0">
                 <button type="button" @click="closeModal()" class="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold text-secondary bg-white border border-border rounded-xl hover:bg-muted transition-colors cursor-pointer text-center">Batal</button>
                 <button type="submit" :disabled="saving || mutationType === ''" class="w-full sm:w-auto inline-flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-primary hover:bg-primary-focus rounded-xl transition-all disabled:opacity-50 shadow-sm cursor-pointer shadow-error/20">
@@ -207,7 +209,7 @@ $resignedReasons = [
                 </button>
             </div>
         </form>
-    </div>
+    </x-ui.modal>
 
     <script>
         if (typeof lucide !== 'undefined') lucide.createIcons();

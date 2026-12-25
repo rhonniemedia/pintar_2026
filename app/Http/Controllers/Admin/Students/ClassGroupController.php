@@ -12,10 +12,12 @@ use App\Models\CoreConcentration;
 use App\Models\Data;
 use App\Models\Student;
 use App\Services\AcademicPeriod;
+use App\Services\ClassPlacementService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ClassGroupController extends Controller
 {
@@ -179,6 +181,7 @@ class ClassGroupController extends Controller
         $rawQuery = Student::with(['vault', 'concentration'])
             ->where('concentration_id', $classGroup->concentration_id)
             ->where('status', '!=', 'graduated') // <-- Tambahan kondisi pengecualian status graduated
+            ->enrolledBy($classGroup->semester)
             ->whereDoesntHave('activeClassGroup', function ($q) use ($semesterId) {
                 $q->where('semester_id', $semesterId);
             });
@@ -223,51 +226,27 @@ class ClassGroupController extends Controller
 
         $data = $validator->validated();
 
-        $addedCount = 0;
-        $skippedCount = 0;
-
-        foreach ($data['student_ids'] as $studentId) {
-            // Hindari duplikasi: hanya insert jika siswa belum punya baris aktif
-            // (exit_date belum terisi) di rombel ini pada semester yang sama.
-            $exists = ClassGroupStudent::where('class_group_id', $classGroup->id)
-                ->where('student_id', $studentId)
-                ->whereNull('exit_date')
-                ->exists();
-
-            if ($exists) {
-                $skippedCount++;
-                continue;
-            }
-
-            ClassGroupStudent::create([
-                'class_group_id' => $classGroup->id,
-                'student_id' => $studentId,
-                'entry_date' => now(),
-            ]);
-            $addedCount++;
+        try {
+            $addedCount = app(ClassPlacementService::class)->place(
+                $data['student_ids'],
+                $classGroup,
+                $request->boolean('konfirmasi_tinggal')
+            );
+        } catch (ValidationException $e) {
+            return response()->noContent(422)->header('HX-Trigger', json_encode([
+                'showAlert' => [
+                    'icon' => 'error',
+                    'title' => 'Gagal!',
+                    'text' => $e->validator->errors()->first(),
+                ]
+            ]));
         }
 
-        // Susun pesan alert sesuai hasil: gagal total (info), sukses sebagian,
-        // atau sukses penuh - supaya user tahu persis apa yang terjadi.
-        if ($addedCount === 0) {
-            $alert = [
-                'icon' => 'info',
-                'title' => 'Tidak Ada Perubahan',
-                'text' => 'Siswa yang dipilih sudah terdaftar di rombel ini sebelumnya.',
-            ];
-        } elseif ($skippedCount > 0) {
-            $alert = [
-                'icon' => 'success',
-                'title' => 'Berhasil Sebagian',
-                'text' => "{$addedCount} siswa ditambahkan, {$skippedCount} siswa dilewati karena sudah terdaftar.",
-            ];
-        } else {
-            $alert = [
-                'icon' => 'success',
-                'title' => 'Berhasil!',
-                'text' => "{$addedCount} siswa berhasil ditambahkan ke rombel.",
-            ];
-        }
+        $alert = [
+            'icon' => 'success',
+            'title' => 'Berhasil!',
+            'text' => "{$addedCount} siswa berhasil ditambahkan ke rombel.",
+        ];
 
         // Susun ulang query anggota rombel (sama seperti method show()) supaya
         // partial tabel yang dikembalikan konsisten dengan halaman utama.
