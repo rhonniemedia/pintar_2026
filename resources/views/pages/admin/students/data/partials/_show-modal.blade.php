@@ -71,18 +71,29 @@ $tabs = [
 ]],
 ];
 @endphp
+
 <div id="modal-container"
-    x-data="{ 
+    x-data="{
         open: false,
         tab: 'personal',
         closeModal() {
             this.open = false;
-            setTimeout(() => document.getElementById('modal-container').outerHTML = '<div id=\'modal-container\'></div>', 300);
         }
     }"
-    x-init="setTimeout(() => open = true, 50)">
+    x-init="
+        setTimeout(() => open = true, 50);
+        $watch('open', value => {
+            if (!value) {
+                setTimeout(() => {
+                    const el = document.getElementById('modal-container');
+                    if (el) el.outerHTML = '<div id=\'modal-container\'></div>';
+                }, 250);
+            }
+        });
+    "
+    @keydown.escape.window="if (open) closeModal()">
 
-    <x-ui.modal show="open" maxWidth="2xl">
+    <x-ui.modal show="open" maxWidth="2xl" :buttons="[['type' => 'close']]">
         {{-- Modal Header --}}
         <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3 bg-white shrink-0">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
@@ -106,24 +117,15 @@ $tabs = [
                     </div>
                 </div>
             </div>
-            <button type="button" @click="closeModal()"
+            <button type="button" @click="closeModal()" title="Tutup" aria-label="Tutup"
                 class="size-8 sm:size-9 flex items-center justify-center rounded-lg border border-border bg-white text-secondary hover:bg-error/10 hover:text-error hover:border-error/30 transition-colors cursor-pointer shrink-0">
                 <i data-lucide="x" class="size-4 pointer-events-none"></i>
             </button>
         </div>
 
         <x-ui.detail-tabs :tabs="$tabs" />
-
-        {{-- Footer Modal --}}
-        <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex items-center justify-end shrink-0">
-            <button type="button" @click="closeModal()"
-                class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-border bg-white text-secondary text-sm font-semibold hover:bg-muted hover:border-gray-300 transition-all cursor-pointer">
-                Tutup
-            </button>
-        </div>
     </x-ui.modal>
 
-    {{-- Re-initialize Lucide Icons di dalam DOM modal yang baru di-load HTMX --}}
     <script>
         if (typeof lucide !== 'undefined') lucide.createIcons();
     </script>

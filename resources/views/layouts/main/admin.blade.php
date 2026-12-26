@@ -90,6 +90,8 @@
     <!-- PWA Service Worker -->
     @include('components.pwa.pwa-script')
 
+    <x-ui.loading-overlay />
+
 </body>
 
 </html>

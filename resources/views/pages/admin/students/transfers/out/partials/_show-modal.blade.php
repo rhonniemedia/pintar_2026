@@ -7,6 +7,7 @@ $date = fn ($d) => $d ? \Carbon\Carbon::parse($d)->locale('id')->isoFormat('D MM
 $join = fn (array $parts, string $glue = ', ') => collect($parts)->filter(fn ($p) => filled($p))->implode($glue) ?: '-';
 $classGroup = $mutation->classGroup;
 $isTransferOut = $mutation->status === \App\Enums\Student\MutationStatus::TRANSFER_OUT;
+$isTransferIn = $mutation->status === \App\Enums\Student\MutationStatus::TRANSFER_IN;
 
 $guardianSections = $student->guardians->map(function ($g) use ($fmt) {
 $relation = $g->relationship instanceof \BackedEnum ? $g->relationship->value : $g->relationship;
@@ -68,7 +69,16 @@ $v?->rw_encrypted ? 'RW ' . $v->rw_encrypted : null,
 ]],
 ]],
 ['key' => 'academic', 'label' => 'Akademik', 'icon' => 'graduation-cap', 'sections' => [
-['title' => 'Mutasi Keluar', 'icon' => 'log-out', 'items' => [
+$isTransferIn ? ['title' => 'Mutasi Masuk', 'icon' => 'log-in', 'items' => [
+['Tanggal masuk', $date($mutation->mutation_date)],
+['Sekolah asal', $fmt($mutation->origin_school)],
+['NPSN sekolah asal', $fmt($mutation->origin_school_npsn)],
+['Kota / provinsi asal', $join([$mutation->origin_school_city, $mutation->origin_school_province])],
+['Rombel saat masuk', $fmt($classGroup?->name)],
+['Tahun ajaran', $fmt($classGroup?->semester?->academicYear?->name)],
+['Jurusan', $fmt($student->concentration?->name)],
+['Catatan', $fmt($mutation->notes)],
+]] : ['title' => 'Mutasi Keluar', 'icon' => 'log-out', 'items' => [
 ['Tanggal keluar', $date($mutation->mutation_date)],
 ['Sekolah tujuan', $isTransferOut ? $fmt($mutation->destination_school) : '-'],
 ['Alasan', $mutation->status->label()],
@@ -88,12 +98,11 @@ $v?->rw_encrypted ? 'RW ' . $v->rw_encrypted : null,
 ['title' => 'Riwayat Pendidikan', 'icon' => 'history', 'items' => $history->map(fn ($row) => [
 $row->classGroup->semester->label,
 $row->classGroup->name ?? 'Tingkat ' . $row->classGroup->grade_level,
-$row->exit_reason ? 'Pindah kelas' : ($row->class_group_id === $mutation->class_group_id ? 'Mutasi keluar' : null),
+$row->exit_reason ? 'Pindah kelas' : (! $isTransferIn && $row->class_group_id === $mutation->class_group_id ? 'Mutasi keluar' : null),
 ])->all()],
 ]],
 ['key' => 'guardian', 'label' => 'Orang Tua', 'icon' => 'users', 'sections' => $guardianSections],
 ];
-
 @endphp
 
 <div x-data="{
@@ -112,9 +121,9 @@ $row->exit_reason ? 'Pindah kelas' : ($row->class_group_id === $mutation->class_
     "
     @keydown.escape.window="if (open) close()">
 
-    <x-ui.modal show="open" maxWidth="2xl">
+    <x-ui.modal show="open" maxWidth="2xl" :buttons="[['type' => 'close']]">
 
-        {{-- HEADER (sama dengan detail alumni) --}}
+        {{-- HEADER --}}
         <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3 bg-white shrink-0">
             <div class="flex items-center gap-3 sm:gap-4 min-w-0">
                 @php
@@ -141,13 +150,6 @@ $row->exit_reason ? 'Pindah kelas' : ($row->class_group_id === $mutation->class_
 
         <x-ui.detail-tabs :tabs="$tabs" />
 
-        {{-- FOOTER --}}
-        <div class="shrink-0 border-t border-border bg-white px-5 sm:px-8 py-4 flex sm:justify-end">
-            <button type="button" @click="close()"
-                class="w-full sm:w-auto flex items-center justify-center px-5 py-2.5 rounded-xl border border-border bg-white text-secondary text-sm font-semibold hover:bg-muted hover:text-foreground transition-colors cursor-pointer">
-                Tutup
-            </button>
-        </div>
     </x-ui.modal>
 
     <script>

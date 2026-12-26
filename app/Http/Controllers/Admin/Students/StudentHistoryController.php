@@ -95,6 +95,32 @@ class StudentHistoryController extends Controller
         ));
     }
 
+    /**
+     * Modal detail peserta didik dari halaman riwayat. $id adalah id record mutasi.
+     */
+    public function show(string $id)
+    {
+        $mutation = StudentMutation::with([
+            'classGroup.semester.academicYear',
+            'student.vault',
+            'student.concentration',
+            'student.guardians.vault',
+            'student.classGroupStudents.classGroup.semester.academicYear',
+        ])
+            ->whereIn('status', array_keys(self::MUTATION_STATUS_OPTIONS))
+            ->findOrFail($id);
+
+        $student = $mutation->student;
+        abort_if(! $student, 404);
+
+        $history = $student->classGroupStudents
+            ->filter(fn($row) => $row->classGroup?->semester)
+            ->sortBy(fn($row) => $row->classGroup->semester->start_date)
+            ->values();
+
+        return view('pages.admin.students.transfers.out.partials._show-modal', compact('mutation', 'student', 'history'));
+    }
+
     private function getStats($query): array
     {
         $transferInStats  = (clone $query)->where('status', 'transfer_in')->count();

@@ -1,9 +1,3 @@
-<div id="letter-list-container"
-    hx-trigger="refreshTable from:body"
-    hx-get="{{ route('admin.students.letters.index') }}{{ request('search') ? '?search=' . urlencode(request('search')) : '' }}{{ request('letter_type') ? '&letter_type=' . urlencode(request('letter_type')) : '' }}"
-    hx-target="#letter-list-container"
-    hx-swap="outerHTML">
-
     @php
     // Surat mutasi: dot merah dan tidak bisa dihapus dari menu ini
     $isMutation = fn ($letter) => in_array(
@@ -45,18 +39,19 @@
     };
     @endphp
 
-    {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border bg-slate-50/50">
-                <x-ui.table.th width="w-[30%]" sub="Nama | NIS">Peserta Didik</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Jenis | Nomor">Surat</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Oleh | Tanggal">Diterbitkan</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($data as $letter)
+    <x-ui.list id="letter-list-container" :paginator="$data"
+        empty-title="Belum Ada Surat"
+        empty-text="Surat keterangan yang diterbitkan akan muncul di sini."
+        :columns="[
+        ['label' => 'Peserta Didik', 'sub' => 'Nama | NIS', 'width' => 'w-[30%]'],
+        ['label' => 'Surat', 'sub' => 'Jenis | Nomor', 'width' => 'w-[30%]'],
+        ['label' => 'Diterbitkan', 'sub' => 'Oleh | Tanggal', 'width' => 'w-[30%]'],
+        ['label' => 'Aksi', 'sub' => 'Kelola Data', 'width' => 'w-[10%]'],
+    ]">
+
+        {{-- DESKTOP --}}
+        <x-slot:rows>
+            @foreach ($data as $letter)
             @php
             $student = $letter->student;
             @endphp
@@ -78,7 +73,7 @@
                     </span>
                     <div class="flex items-center gap-1.5">
                         <span class="size-1.5 shrink-0 rounded-full {{ $isMutation($letter) ? 'bg-red-500' : 'bg-emerald-500' }}"></span>
-                        <x-ui.table.text :text="$letter->letter_number ?? '-'" class="min-w-0 text-xs text-secondary" />
+                        <x-ui.table.text :text="$letter->letter_number ?? '-'" class="min-w-0 text-[11px] text-secondary" />
                     </div>
                 </x-ui.table.td>
 
@@ -95,128 +90,38 @@
                 </x-ui.table.td>
 
             </tr>
-            @empty
-            <tr>
-                <td colspan="4" class="px-4 py-16 text-center">
-                    <div class="flex flex-col items-center justify-center gap-3 text-secondary">
-                        <div class="size-16 rounded-full bg-slate-100 flex items-center justify-center">
-                            <i data-lucide="file-text" class="size-8 text-slate-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-bold text-foreground text-base">Belum Ada Surat</p>
-                            <p class="text-sm mt-0.5">Surat keterangan yang diterbitkan akan muncul di sini.</p>
-                        </div>
-                    </div>
-                </td>
-            </tr>
-            @endforelse
-        </tbody>
-    </x-ui.table>
+            @endforeach
+        </x-slot:rows>
 
-    {{-- ============ 2. MOBILE CARDS ============ --}}
-    <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
-        @forelse ($data as $letter)
-        @php
-        $student = $letter->student;
+        {{-- MOBILE --}}
+        <x-slot:cards>
+            @foreach ($data as $letter)
+            @php
+            $student = $letter->student;
+            $isMutated = $isMutation($letter);
+            @endphp
 
-        $authorName = $letter->author->staff->name ?? $letter->author->username ?? '-';
-        $letterDate = \Carbon\Carbon::parse($letter->letter_date)->translatedFormat('d F Y');
-        @endphp
+            <x-ui.data-card
+                id="card-letter-{{ $letter->id }}"
+                :title="$student->name ?? '-'"
+                :meta="'NIS ' . ($student->nis ?? '-')"
+                :badge="$isMutated ? 'Mutasi' : 'Keterangan'"
+                :tone="$isMutated ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"
+                :date="\Carbon\Carbon::parse($letter->letter_date)->translatedFormat('d M Y')"
+                :rows="[
+                ['label' => 'Jenis', 'value' => $letter->letter_type->label(), 'class' => 'font-semibold ' . ($isMutated ? 'text-rose-700' : 'text-emerald-700')],
+                ['label' => 'Nomor', 'value' => $letter->letter_number ?? '-'],
+                ['label' => 'Penerbit', 'value' => $letter->author->staff->name ?? $letter->author->username ?? '-', 'class' => 'font-medium text-foreground'],
+            ]">
 
-        <div id="card-letter-{{ $letter->id }}" class="px-5 py-4 border-border hover:bg-slate-50/80 transition-colors">
+                <x-slot:media>
+                    <x-ui.avatar :name="$student->name ?? '-'" :gender="optional($student)->gender" :index="$loop->index" />
+                </x-slot:media>
 
-            <div class="flex items-start gap-3">
-                <x-ui.avatar :name="$student->name ?? '-'" :gender="optional($student)->gender" :index="$loop->index" />
-
-                <div class="min-w-0 flex-1">
-                    {{-- Bagian Atas: Nama, NIS & Jenis Surat --}}
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-semibold text-foreground text-sm uppercase truncate">
-                                {{ $student->name ?? '-' }}
-                            </p>
-                            <p class="text-xs text-secondary mt-0.5 truncate" title="NIS">
-                                {{ $student->nis ?? '-' }}
-                            </p>
-                        </div>
-
-                        {{-- Label Jenis Surat --}}
-                        <span class="shrink-0 inline-flex px-2 py-1 rounded-md text-[9px] font-bold uppercase tracking-wider bg-primary/10 text-primary">
-                            {{ $letter->letter_type->label() }}
-                        </span>
-                    </div>
-
-                    {{-- Bagian Tengah: Detail Surat --}}
-                    <div class="mt-3 border-t border-border divide-y divide-border text-xs">
-
-                        {{-- Nomor Surat --}}
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="hash" class="size-3 text-slate-400"></i>
-                                No. Surat
-                            </p>
-                            <div class="flex min-w-0 items-center gap-1.5">
-                                <span class="size-1.5 shrink-0 rounded-full {{ $isMutation($letter) ? 'bg-red-500' : 'bg-emerald-500' }}"></span>
-                                <p class="text-foreground font-mono truncate">
-                                    {{ $letter->letter_number ?? '-' }}
-                                </p>
-                            </div>
-                        </div>
-
-                        {{-- Diterbitkan Oleh --}}
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="user-check" class="size-3 text-slate-400"></i>
-                                Penerbit
-                            </p>
-                            <p class="text-foreground font-medium text-right truncate">
-                                {{ $authorName }}
-                            </p>
-                        </div>
-
-                        {{-- Tanggal Surat --}}
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="calendar" class="size-3 text-slate-400"></i>
-                                Tanggal
-                            </p>
-                            <p class="text-foreground text-right truncate">
-                                {{ $letterDate }}
-                            </p>
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-            {{-- Bagian Bawah: Aksi --}}
-            <div class="mt-3 flex justify-end">
-                <x-ui.table.actions :actions="$rowActions($letter)" labeled />
-            </div>
-
-        </div>
-        @empty
-        <div class="px-4 py-16 text-center">
-            <div class="flex flex-col items-center justify-center gap-3 text-secondary">
-                <div class="size-16 rounded-full bg-slate-100 flex items-center justify-center">
-                    <i data-lucide="file-text" class="size-8 text-slate-400"></i>
-                </div>
-                <div>
-                    <p class="font-bold text-foreground text-base">Belum Ada Surat</p>
-                    <p class="text-sm mt-0.5">Surat keterangan yang diterbitkan akan muncul di sini.</p>
-                </div>
-            </div>
-        </div>
-        @endforelse
-    </div>
-
-    <div class="mt-4">
-        <x-ui.pagination :paginator="$data" hxTarget="#letter-list-container" />
-    </div>
-
-    <script>
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    </script>
-</div>
+                <x-slot:actions>
+                    <x-ui.table.actions :actions="$rowActions($letter)" labeled />
+                </x-slot:actions>
+            </x-ui.data-card>
+            @endforeach
+        </x-slot:cards>
+    </x-ui.list>

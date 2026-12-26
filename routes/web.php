@@ -226,6 +226,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::
         // Lainnya
         Route::get('/mutasi', fn() => 'Halaman Mutasi Peserta Didik')->name('mutasi.index');
         Route::get('/history', [StudentHistoryController::class, 'index'])->name('history.index');
+        Route::get('/history/{id}', [StudentHistoryController::class, 'show'])->name('history.show');
     });
 
     /*

@@ -1,107 +1,104 @@
 {{-- resources/views/pages/admin/students/floating/partials/_table.blade.php --}}
 @php
 $semester = app(\App\Services\AcademicPeriod::class)->current();
-@endphp
-<div id="students-container"
-    hx-get="{{ request()->fullUrl() }}"
-    hx-trigger="refreshStudentData from:body"
-    hx-swap="outerHTML">
 
-    {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border">
-                <x-ui.table.th width="w-[30%]" sub="Nama | NIS">
-                    Peserta Didik
-                </x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Program Keahlian">Jurusan</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Rombel | Keterangan">Rombel Terakhir</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($students as $r)
-            @php
-            $last = $r->classGroups
-            ->filter(fn($g) => $semester && $g->semester->start_date < $semester->start_date && ! $g->pivot->exit_reason)
-                ->sortByDesc(fn($g) => $g->semester->start_date)
-                ->first();
-                $kategori = ! $last ? 'Siswa baru' : ($last->semester->next_id === $semester?->id ? 'Belum diproses' : 'Riwayat terputus');
-                @endphp
-                <tr id="row-student-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
-                    <x-ui.table.td>
-                        <div class="flex items-center gap-3 min-w-0">
-                            <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
-                            <div class="min-w-0">
-                                <p class="font-semibold text-sm text-foreground truncate">{{ $r->name }}</p>
-                                <p class="text-xs text-secondary">{{ $r->nis ?? '-' }}</p>
-                            </div>
-                        </div>
-                    </x-ui.table.td>
-                    <x-ui.table.td class="text-sm text-foreground">{{ $r->concentration->name ?? '-' }}</x-ui.table.td>
-                    <x-ui.table.td>
-                        <p class="text-sm text-foreground">{{ $last ? $last->name . ' (' . $last->semester->label . ')' : '-' }}</p>
-                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning-dark">{{ $kategori }}</span>
-                    </x-ui.table.td>
-                    <x-ui.table.td :visible="true">
-                        <div class="flex items-center gap-2">
-                            @include('pages.admin.students.data.partials._row-actions', [
-                            'r' => $r,
-                            'rombel' => '-',
-                            'labeled' => false,
-                            'placeable' => true,
-                            'transferable' => (bool) $last,
-                            ])
-                        </div>
-                    </x-ui.table.td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="4" class="px-4 py-16 text-center text-secondary">Tidak ada siswa mengambang</td>
-                </tr>
-                @endforelse
-        </tbody>
-    </x-ui.table>
+// Rombel terakhir sebelum semester berjalan dan keterangannya, dipakai tabel desktop dan kartu mobile
+$history = function ($r) use ($semester) {
+$last = $r->classGroups
+->filter(fn ($g) => $semester && $g->semester->start_date < $semester->start_date && ! $g->pivot->exit_reason)
+    ->sortByDesc(fn ($g) => $g->semester->start_date)
+    ->first();
+    $kategori = ! $last ? 'Siswa baru' : ($last->semester->next_id === $semester?->id ? 'Belum diproses' : 'Riwayat terputus');
 
-    {{-- ============ 2. MOBILE CARDS ============ --}}
-    <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
-        @forelse ($students as $r)
-        @php
-        $last = $r->classGroups
-        ->filter(fn($g) => $semester && $g->semester->start_date < $semester->start_date && ! $g->pivot->exit_reason)
-            ->sortByDesc(fn($g) => $g->semester->start_date)
-            ->first();
-            $kategori = ! $last ? 'Siswa baru' : ($last->semester->next_id === $semester?->id ? 'Belum diproses' : 'Riwayat terputus');
-            @endphp
-            <div id="card-student-{{ $r->id }}" class="px-5 py-4">
-                <div class="flex items-center gap-3">
-                    <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
-                    <div class="min-w-0">
-                        <p class="font-semibold text-sm text-foreground truncate">{{ $r->name }}</p>
-                        <p class="text-xs text-secondary truncate">{{ $r->concentration->name ?? '-' }}</p>
-                        <p class="text-xs text-secondary">{{ $last ? $last->name : '-' }} · {{ $kategori }}</p>
+    return [$last, $kategori];
+    };
+    @endphp
+
+    {{-- Refresh setelah data berubah. Dibuat terpisah (bukan pembungkus) agar atribut hx tidak diwarisi tombol di dalam daftar.
+     hx-vals membawa filter, pencarian, dan halaman yang sedang aktif di URL. --}}
+    <div hx-get="{{ route('admin.students.floating.index') }}"
+        hx-vals="js:{...Object.fromEntries(new URLSearchParams(window.location.search))}"
+        hx-trigger="refreshStudentData from:body"
+        hx-target="#students-container"
+        hx-select="#students-container"
+        hx-swap="outerHTML"></div>
+
+    <x-ui.list id="students-container" :paginator="$students"
+        empty-icon="user-x"
+        empty-title="Belum Ada Data"
+        empty-text="Tidak ada siswa mengambang."
+        :columns="[
+        ['label' => 'Peserta Didik', 'sub' => 'Nama | NIS', 'width' => 'w-[30%]'],
+        ['label' => 'Jurusan', 'sub' => 'Program Keahlian', 'width' => 'w-[30%]'],
+        ['label' => 'Rombel Terakhir', 'sub' => 'Rombel | Keterangan', 'width' => 'w-[30%]'],
+        ['label' => 'Aksi', 'sub' => 'Kelola Data', 'width' => 'w-[10%]'],
+    ]">
+
+        {{-- DESKTOP --}}
+        <x-slot:rows>
+            @foreach ($students as $r)
+            @php [$last, $kategori] = $history($r); @endphp
+            <tr id="row-student-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
+                <x-ui.table.td>
+                    <div class="flex items-center gap-3 min-w-0">
+                        <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
+                        <div class="min-w-0">
+                            <p class="font-semibold text-sm text-foreground truncate">{{ $r->name }}</p>
+                            <p class="text-xs text-secondary">{{ $r->nis ?? '-' }}</p>
+                        </div>
                     </div>
-                </div>
-                <div class="mt-3 flex flex-wrap justify-end gap-2">
+                </x-ui.table.td>
+                <x-ui.table.td class="text-sm text-foreground">{{ $r->concentration->name ?? '-' }}</x-ui.table.td>
+                <x-ui.table.td>
+                    <p class="text-sm text-foreground">{{ $last ? $last->name . ' (' . $last->semester->label . ')' : '-' }}</p>
+                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-warning/10 text-warning-dark">{{ $kategori }}</span>
+                </x-ui.table.td>
+                <x-ui.table.td :visible="true">
+                    <div class="flex items-center gap-2">
+                        @include('pages.admin.students.data.partials._row-actions', [
+                        'r' => $r,
+                        'rombel' => '-',
+                        'labeled' => false,
+                        'placeable' => true,
+                        'transferable' => (bool) $last,
+                        ])
+                    </div>
+                </x-ui.table.td>
+            </tr>
+            @endforeach
+        </x-slot:rows>
+
+        {{-- MOBILE --}}
+        <x-slot:cards>
+            @foreach ($students as $r)
+            @php [$last, $kategori] = $history($r); @endphp
+
+            <x-ui.data-card
+                id="card-student-{{ $r->id }}"
+                :title="$r->name"
+                :meta="'NIS ' . ($r->nis ?? '-')"
+                :badge="$kategori"
+                tone="bg-warning/10 text-warning-dark"
+                :rows="[
+                ['label' => 'Jurusan', 'value' => $r->concentration->name ?? '-', 'class' => 'font-medium text-foreground'],
+                ['label' => 'Rombel Terakhir', 'value' => $last ? $last->name . ' (' . $last->semester->label . ')' : '-'],
+            ]">
+
+                <x-slot:media>
+                    <x-ui.avatar :name="$r->name" :gender="$r->gender" :index="$loop->index" />
+                </x-slot:media>
+
+                <x-slot:actions>
                     @include('pages.admin.students.data.partials._row-actions', [
                     'r' => $r,
                     'rombel' => '-',
-                    'labeled' => false,
+                    'labeled' => true,
                     'placeable' => true,
                     'transferable' => (bool) $last,
                     ])
-                </div>
-            </div>
-            @empty
-            <p class="py-16 text-center text-secondary">Tidak ada siswa mengambang</p>
-            @endforelse
-    </div>
+                </x-slot:actions>
+            </x-ui.data-card>
+            @endforeach
+        </x-slot:cards>
 
-    <x-ui.pagination :paginator="$students" hxTarget="#students-container" />
-
-    <script>
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    </script>
-</div>
+    </x-ui.list>

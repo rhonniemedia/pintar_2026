@@ -11,9 +11,9 @@ $actions = [
 'label' => 'Edit',
 'icon' => 'file-pen-line',
 'attrs' => [
-'@click' => 'formModalOpen = true',
 'hx-get' => route('admin.students.group.edit', $g->id),
 'hx-target' => '#form-modal-content',
+'hx-swap' => 'innerHTML',
 ],
 ],
 [

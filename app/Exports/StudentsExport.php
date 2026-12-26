@@ -16,6 +16,7 @@ use App\Enums\Student\SpecialCondition;
 use App\Enums\Student\Transportation;
 use App\Enums\Student\StudentStatus;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -31,7 +32,7 @@ class StudentsExport extends DefaultValueBinder implements FromCollection, WithH
 {
     public function __construct(private readonly Collection $students) {}
 
-    public function collection()
+    public function collection(): Enumerable
     {
         return $this->students;
     }
@@ -363,7 +364,7 @@ class StudentsExport extends DefaultValueBinder implements FromCollection, WithH
         return $cleaned;
     }
 
-    public function styles(Worksheet $sheet)
+    public function styles(Worksheet $sheet): ?array
     {
         return [
             1 => ['font' => ['bold' => true], 'fill' => ['fillType' => 'solid', 'startColor' => ['rgb' => 'E2EFDA']]],
@@ -374,7 +375,7 @@ class StudentsExport extends DefaultValueBinder implements FromCollection, WithH
      * Memaksa kolom tertentu diekspor murni sebagai teks (String)
      * Menggunakan pencocokan abjad kolom untuk melindungi angka dari Excel.
      */
-    public function bindValue(Cell $cell, $value)
+    public function bindValue(Cell $cell, mixed $value): bool
     {
         // Daftar abjad kolom yang berisi angka riskan
         $stringColumns = [

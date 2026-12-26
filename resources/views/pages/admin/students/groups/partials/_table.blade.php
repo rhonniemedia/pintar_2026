@@ -1,122 +1,69 @@
-<div id="class-groups-container">
+<x-ui.list id="class-groups-container" :paginator="$classGroups"
+    empty-icon="inbox"
+    empty-title="Belum Ada Data"
+    empty-text="Tidak ada data rombel ditemukan."
+    :columns="[
+        ['label' => 'Rombel', 'sub' => 'Nama Rombel | Jurusan', 'width' => 'w-[45%]'],
+        ['label' => 'Wali Kelas', 'sub' => 'Wali Kelas | Jumlah Siswa', 'width' => 'w-[45%]'],
+        ['label' => 'Aksi', 'sub' => 'Kelola Data', 'width' => 'w-[10%]'],
+    ]">
 
-    {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border">
-                <x-ui.table.th width="w-[45%]" sub="Nama Rombel | Jurusan">Rombel</x-ui.table.th>
-                <x-ui.table.th width="w-[45%]" sub="Wali Kelas | Jumlah Siswa">Wali Kelas</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($classGroups as $g)
-            @include('pages.admin.students.groups.partials._row-class-group', ['g' => $g])
-            @empty
-            <tr>
-                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
-                <td colspan="3" class="px-4 py-16 text-center text-secondary">
-                    <div class="flex flex-col items-center gap-3">
-                        <i data-lucide="inbox" class="size-10 text-border"></i>
-                        <p class="font-medium">Tidak ada data rombel ditemukan</p>
-                    </div>
-                </td>
-            </tr>
-            @endforelse
-        </tbody>
-    </x-ui.table>
+    {{-- DESKTOP --}}
+    <x-slot:rows>
+        @foreach ($classGroups as $g)
+        @include('pages.admin.students.groups.partials._row-class-group', ['g' => $g])
+        @endforeach
+    </x-slot:rows>
 
-    {{-- ============ 2. MOBILE CARDS ============ --}}
-    <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
-        @forelse ($classGroups as $g)
+    {{-- MOBILE --}}
+    <x-slot:cards>
+        @foreach ($classGroups as $g)
         @php
         $grades = ['10' => 'X', '11' => 'XI', '12' => 'XII'];
         $gradeLabel = $grades[$g->grade_level] ?? $g->grade_level;
         $concentrationName = $g->concentration->name ?? '-';
         $displayName = $g->name ?: trim("{$gradeLabel} {$concentrationName} {$g->group_number}");
-        $homeroomName = $g->homeroomTeacher->name_with_title ?? null;
+        $homeroomName = $g->homeroomTeacher->name_with_title ?? 'Belum ada';
         $totalStudents = $g->total_students_count ?? 0;
         $maleStudents = $g->male_students_count ?? 0;
         $femaleStudents = $g->female_students_count ?? 0;
         @endphp
 
-        <div id="card-class-group-{{ $g->id }}" class="px-5 py-4 border-border hover:bg-muted/40 active:bg-muted/60 transition-colors">
-            <div class="flex items-start gap-3">
-                {{-- Avatar Rombel --}}
-                <div class="relative size-10 shrink-0 rounded-full overflow-hidden">
-                    <x-ui.avatar name=" " :index="$loop->index ?? 0" class="size-10 absolute inset-0" />
-                    <div class="absolute inset-0 flex items-center justify-center text-white">
-                        <i data-lucide="notebook-pen" class="size-5 stroke-[2] pointer-events-none"></i>
-                    </div>
-                </div>
+        <div @click="window.location.href = '{{ route('admin.students.group.show', $g->id) }}'"
+            class="cursor-pointer">
+            <x-ui.data-card
+                id="card-class-group-{{ $g->id }}"
+                :title="$displayName"
+                :meta="$concentrationName"
+                badge="Rombongan Belajar"
+                tone="bg-slate-100 text-slate-700"
+                :rows="[
+                    ['label' => 'Wali Kelas', 'value' => $homeroomName, 'class' => $homeroomName === 'Belum ada' ? 'text-secondary/70 italic' : 'font-medium text-foreground'],
+                    ['label' => 'Siswa', 'value' => 'L: ' . $maleStudents . ' · P: ' . $femaleStudents . ' · T: ' . $totalStudents],
+                ]">
 
-                <div class="min-w-0 flex-1">
-                    {{-- Bagian Atas: Nama Rombel & Jurusan --}}
-                    <div class="min-w-0">
-                        <a href="{{ route('admin.students.group.show', $g->id) }}" class="font-semibold text-foreground text-sm uppercase truncate block hover:text-primary transition-colors">
-                            {{ $displayName }}
-                        </a>
-                        <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5 truncate">
-                            <span class="inline-block size-1.5 rounded-full bg-emerald-500 shrink-0"></span>
-                            {{ $concentrationName }}
+                <x-slot:media>
+                    <div class="relative size-10 shrink-0 rounded-full overflow-hidden">
+                        <x-ui.avatar name=" " :index="$loop->index ?? 0" class="size-10 absolute inset-0" />
+                        <div class="absolute inset-0 flex items-center justify-center text-white">
+                            <i data-lucide="notebook-pen" class="size-5 stroke-[2] pointer-events-none"></i>
                         </div>
                     </div>
+                </x-slot:media>
 
-                    {{-- Bagian Tengah: Wali Kelas & Statistik --}}
-                    <div class="mt-3 border-t border-b border-border divide-y divide-border text-xs">
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="user-check" class="size-3 text-slate-400"></i>
-                                Wali Kelas
-                            </p>
-                            <p class="text-foreground text-right truncate">
-                                @if($homeroomName)
-                                <span class="font-medium">{{ $homeroomName }}</span>
-                                @else
-                                <span class="text-secondary/70 italic">Belum ada</span>
-                                @endif
-                            </p>
-                        </div>
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="users" class="size-3 text-slate-400"></i>
-                                Siswa
-                            </p>
-                            <div class="flex flex-wrap items-center justify-end gap-1.5 text-[10px]">
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">T: {{ $totalStudents }}</span>
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 font-semibold">L: {{ $maleStudents }}</span>
-                                <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-pink-50 text-pink-700 border border-pink-200 font-semibold">P: {{ $femaleStudents }}</span>
-                            </div>
-                        </div>
+                <x-slot:actions>
+                    <div @click.stop>
+                        @include('pages.admin.students.groups.partials._row-class-group-actions', [
+                        'g' => $g,
+                        'displayName' => $displayName,
+                        'totalStudents' => $totalStudents,
+                        'labeled' => true,
+                        ])
                     </div>
-                </div>
-            </div>
-
-            {{-- Bagian Bawah: Tombol Aksi (komponen yang sama dengan desktop, berlabel) --}}
-            <div class="mt-3 flex justify-end">
-                @include('pages.admin.students.groups.partials._row-class-group-actions', [
-                'g' => $g,
-                'displayName' => $displayName,
-                'totalStudents' => $totalStudents,
-                'labeled' => true,
-                ])
-            </div>
+                </x-slot:actions>
+            </x-ui.data-card>
         </div>
-        @empty
-        <div class="px-4 py-16 text-center text-secondary">
-            <div class="flex flex-col items-center gap-3">
-                <i data-lucide="inbox" class="size-10 text-border"></i>
-                <p class="font-medium text-sm">Tidak ada data rombel ditemukan</p>
-            </div>
-        </div>
-        @endforelse
-    </div>
+        @endforeach
+    </x-slot:cards>
 
-    <x-ui.pagination :paginator="$classGroups" hxTarget="#class-groups-container" />
-
-    <script>
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    </script>
-</div>
+</x-ui.list>

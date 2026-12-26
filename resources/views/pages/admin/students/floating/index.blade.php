@@ -21,44 +21,42 @@
     @htmx:after-request.document="checkFilterStatus()">
 
     {{-- PAGE HEADER --}}
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-foreground mb-1">Siswa Mengambang</h1>
-            <p class="text-sm text-secondary leading-relaxed">Daftar peserta didik yang belum dimasukkan ke dalam rombongan belajar.</p>
-        </div>
+    <x-ui.page-header title="Siswa Mengambang" subtitle="Daftar peserta didik yang belum dimasukkan ke dalam rombongan belajar.">
+        <x-slot:actions>
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 w-full sm:w-auto">
+                <a id="btn-download-excel"
+                    href="{{ route('admin.students.floating.export') }}"
+                    data-export-url="{{ route('admin.students.floating.export') }}"
+                    title="Download data Excel"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
+                    <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Download</span>
+                </a>
 
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mt-2 md:mt-0">
-            <a id="btn-download-excel"
-                href="{{ route('admin.students.floating.export') }}"
-                data-export-url="{{ route('admin.students.floating.export') }}"
-                title="Download data Excel"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
-                <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Download</span>
-            </a>
-
-            @if(auth()->user()->roles->contains('name', 'superadmin'))
-            {{-- Tombol Tambah (Khusus Superadmin) --}}
-            <button type="button"
-                hx-get="{{ route('admin.students.data.create') }}" {{-- UBAH BAGIAN INI --}}
-                hx-target="#modal-container"
-                title="Tambah Peserta Didik"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all cursor-pointer shadow-sm shadow-indigo-600/30 whitespace-nowrap">
-                <i data-lucide="file-plus-corner" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Tambah</span>
-            </button>
-            @else
-            {{-- Tombol Segarkan (Untuk Non-Superadmin) --}}
-            <a href="{{ route('admin.students.floating.index') }}"
-                title="Segarkan halaman"
-                onclick="document.getElementById('refresh-icon').classList.add('animate-spin');"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 ring-1 ring-border hover:ring-primary rounded-full text-foreground font-semibold text-xs sm:text-sm transition-all bg-white cursor-pointer whitespace-nowrap">
-                <i id="refresh-icon" data-lucide="refresh-cw" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Segarkan</span>
-            </a>
-            @endif
-        </div>
-    </div>
+                @if(auth()->user()->roles->contains('name', 'superadmin'))
+                {{-- Tombol Tambah (Khusus Superadmin) --}}
+                <button type="button"
+                    hx-get="{{ route('admin.students.data.create') }}"
+                    hx-target="#modal-container"
+                    hx-swap="outerHTML"
+                    title="Tambah Peserta Didik"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all cursor-pointer shadow-sm shadow-indigo-600/30 whitespace-nowrap">
+                    <i data-lucide="file-plus-corner" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Tambah</span>
+                </button>
+                @else
+                {{-- Tombol Segarkan (Untuk Non-Superadmin) --}}
+                <a href="{{ route('admin.students.floating.index') }}"
+                    title="Segarkan halaman"
+                    onclick="document.getElementById('refresh-icon').classList.add('animate-spin');"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 ring-1 ring-border hover:ring-primary rounded-full text-foreground font-semibold text-xs sm:text-sm transition-all bg-white cursor-pointer whitespace-nowrap">
+                    <i id="refresh-icon" data-lucide="refresh-cw" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Segarkan</span>
+                </a>
+                @endif
+            </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @include('pages.admin.students.data.partials._stats-cards', [
     'isFloating' => true,
@@ -67,18 +65,10 @@
     'femaleFloating' => $femaleFloating ?? 0,
     ])
 
-    {{-- Tabel Data --}}
-    <div class="bg-white rounded-2xl border border-border p-5">
-
-        {{-- Header Tabel --}}
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-            <div>
-                <h2 class="text-lg font-bold text-foreground">Daftar Siswa</h2>
-                <p class="text-sm text-secondary mt-1">Gunakan fitur pencarian dan filter untuk merampingkan data.</p>
-            </div>
-
-            {{-- Bagian Kanan: Grup Dropdown, Pencarian, & Filter (Mobile Optimized) --}}
-            <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full lg:w-auto" x-data="{ searchQuery: '{{ $search ?? '' }}' }">
+    {{-- DAFTAR SISWA --}}
+    <x-ui.panel title="Daftar Siswa" subtitle="Gunakan fitur pencarian dan filter untuk merampingkan data." icon="user-x">
+        <x-slot:filters>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full lg:w-auto" x-data="{ searchQuery: @js($search ?? '') }">
 
                 {{-- 1. TOMBOL DROPDOWN: State Mengambang --}}
                 <div x-data="{ dropdownOpen: false }" class="relative w-full sm:w-auto shrink-0">
@@ -181,13 +171,11 @@
                     </button>
 
                 </div>
-
             </div>
-        </div>
+        </x-slot:filters>
 
         @include('pages.admin.students.floating.partials._table', compact('students'))
-
-    </div>
+    </x-ui.panel>
 
     @include('pages.admin.students.data.partials._filter-modal', [
     'filterRoute' => route('admin.students.floating.index'),

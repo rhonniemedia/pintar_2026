@@ -89,7 +89,6 @@ $row->exit_reason ? 'Pindah kelas' : null,
 ]],
 ['key' => 'guardian', 'label' => 'Orang Tua', 'icon' => 'users', 'sections' => $guardianSections],
 ];
-
 @endphp
 
 <div x-data="{
@@ -108,7 +107,7 @@ $row->exit_reason ? 'Pindah kelas' : null,
     "
     @keydown.escape.window="if (open) close()">
 
-    <x-ui.modal show="open" maxWidth="2xl">
+    <x-ui.modal show="open" maxWidth="2xl" :buttons="[['type' => 'close']]">
 
         {{-- HEADER (sama dengan detail siswa) --}}
         <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 pt-5 pb-3 bg-white shrink-0">
@@ -137,13 +136,6 @@ $row->exit_reason ? 'Pindah kelas' : null,
 
         <x-ui.detail-tabs :tabs="$tabs" />
 
-        {{-- FOOTER --}}
-        <div class="shrink-0 border-t border-border bg-white px-5 sm:px-8 py-4 flex sm:justify-end">
-            <button type="button" @click="close()"
-                class="w-full sm:w-auto flex items-center justify-center px-5 py-2.5 rounded-xl border border-border bg-white text-secondary text-sm font-semibold hover:bg-muted hover:text-foreground transition-colors cursor-pointer">
-                Tutup
-            </button>
-        </div>
     </x-ui.modal>
 
     <script>

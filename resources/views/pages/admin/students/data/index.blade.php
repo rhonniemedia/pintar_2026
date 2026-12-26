@@ -26,56 +26,52 @@
     @htmx:after-request.document="checkFilterStatus()">
 
     {{-- 1. PAGE HEADER --}}
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-foreground mb-1">Data Peserta Didik</h1>
-            <p class="text-sm text-secondary leading-relaxed">Kelola basis data akademik siswa secara menyeluruh.</p>
-        </div>
+    <x-ui.page-header title="Data Peserta Didik" subtitle="Kelola basis data akademik siswa secara menyeluruh.">
+        <x-slot:actions>
+            <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 w-full sm:w-auto">
 
-        {{-- Grup Tombol Aksi (Grid 2 Kolom di Mobile, Flex di Desktop) --}}
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 mt-2 md:mt-0">
+                {{-- Tombol Tarik Data SPMB --}}
+                <button type="button"
+                    @click="syncModalOpen = true"
+                    hx-get="{{ route('admin.integration.spmb.sync.info') }}"
+                    hx-target="#spmb-info-container"
+                    hx-trigger="click"
+                    title="Tarik data SPMB"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-amber-600/30 whitespace-nowrap">
+                    <i data-lucide="calendar-sync" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Tarik Data</span>
+                </button>
 
-            {{-- Tombol Tarik Data SPMB --}}
-            <button type="button"
-                @click="syncModalOpen = true"
-                hx-get="{{ route('admin.integration.spmb.sync.info') }}"
-                hx-target="#spmb-info-container"
-                hx-trigger="click"
-                title="Tarik data SPMB"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-amber-600/30 whitespace-nowrap">
-                <i data-lucide="calendar-sync" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Tarik Data</span>
-            </button>
+                <a id="btn-download-excel"
+                    href="{{ route('admin.students.data.export') }}"
+                    data-export-url="{{ route('admin.students.data.export') }}"
+                    title="Download data Excel (mengikuti filter yang aktif)"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
+                    <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Download</span>
+                </a>
 
-            <a id="btn-download-excel"
-                href="{{ route('admin.students.data.export') }}"
-                data-export-url="{{ route('admin.students.data.export') }}"
-                title="Download data Excel (mengikuti filter yang aktif)"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
-                <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Download</span>
-            </a>
+                <button type="button"
+                    hx-get="{{ route('admin.students.data.generate-nis-modal') }}"
+                    hx-target="#modal-container"
+                    hx-trigger="click"
+                    title="Generate NIS"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-purple-600/30 whitespace-nowrap">
+                    <i data-lucide="hat-glasses" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Generate NIS</span>
+                </button>
 
-            <button type="button"
-                hx-get="{{ route('admin.students.data.generate-nis-modal') }}"
-                hx-target="#modal-container"
-                hx-trigger="click"
-                title="Generate NIS"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-purple-600/30 whitespace-nowrap">
-                <i data-lucide="hat-glasses" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Generate NIS</span>
-            </button>
-
-            {{-- Tombol Segarkan --}}
-            <a href="{{ route('admin.students.data.index') }}"
-                title="Segarkan halaman"
-                onclick="document.getElementById('refresh-icon').classList.add('animate-spin');"
-                class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 ring-1 ring-border hover:ring-primary rounded-full text-foreground font-semibold text-xs sm:text-sm transition-all bg-white cursor-pointer whitespace-nowrap">
-                <i id="refresh-icon" data-lucide="refresh-cw" class="size-3.5 sm:size-4 shrink-0"></i>
-                <span>Segarkan</span>
-            </a>
-        </div>
-    </div>
+                {{-- Tombol Segarkan --}}
+                <a href="{{ route('admin.students.data.index') }}"
+                    title="Segarkan halaman"
+                    onclick="document.getElementById('refresh-icon').classList.add('animate-spin');"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 py-2.5 ring-1 ring-border hover:ring-primary rounded-full text-foreground font-semibold text-xs sm:text-sm transition-all bg-white cursor-pointer whitespace-nowrap">
+                    <i id="refresh-icon" data-lucide="refresh-cw" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Segarkan</span>
+                </a>
+            </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     {{-- Stats Cards --}}
     @include('pages.admin.students.data.partials._stats-cards', [
@@ -88,18 +84,10 @@
     'grade10Stats' => $grade10Stats ?? 0,
     ])
 
-    {{-- Tabel Data --}}
-    <div class="bg-white rounded-2xl border border-border p-5">
-
-        {{-- Header Tabel --}}
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
-            <div>
-                <h2 class="text-lg font-bold text-foreground">Daftar Siswa</h2>
-                <p class="text-sm text-secondary mt-1">Gunakan fitur pencarian dan filter untuk merampingkan data.</p>
-            </div>
-
-            {{-- Bagian Kanan: Grup Dropdown, Pencarian, & Filter --}}
-            <div class="flex flex-col sm:flex-row items-center gap-2 sm:gap-3 w-full lg:w-auto" x-data="{ searchQuery: '{{ $search ?? '' }}' }">
+    {{-- 2. DAFTAR SISWA --}}
+    <x-ui.panel title="Daftar Siswa" subtitle="Gunakan fitur pencarian dan filter untuk merampingkan data." icon="users">
+        <x-slot:filters>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full lg:w-auto" x-data="{ searchQuery: @js($search ?? '') }">
 
                 {{-- 1. DROPDOWN SISWA AKTIF / MENGAMBANG --}}
                 <div x-data="{ dropdownOpen: false }" class="relative w-full sm:w-auto shrink-0">
@@ -144,9 +132,7 @@
                     </div>
                 </div>
 
-                {{-- 2 & 3. GRUP PENCARIAN & FILTER (Sebaris di Mobile) --}}
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-
                     {{-- 2. INPUT PENCARIAN --}}
                     <div class="relative flex-1 sm:w-56 md:w-64 flex items-center">
                         <i data-lucide="search" class="absolute left-3.5 size-4 transition-colors pointer-events-none"
@@ -194,14 +180,12 @@
                             <span class="relative inline-flex rounded-full h-3 w-3 bg-primary border-2 border-white"></span>
                         </span>
                     </button>
-
                 </div>
             </div>
-        </div>
+        </x-slot:filters>
 
         @include('pages.admin.students.data.partials._table', compact('students'))
-
-    </div>
+    </x-ui.panel>
 
     {{-- Default filter modal --}}
     @include('pages.admin.students.data.partials._filter-modal', [

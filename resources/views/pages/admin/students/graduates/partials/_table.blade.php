@@ -1,182 +1,118 @@
-<div id="graduates-container"
-    hx-trigger="refreshTable from:body"
-    hx-get="{{ route('admin.students.graduates.index') }}{{ request()->getQueryString() ? '?' . request()->getQueryString() : '' }}"
-    hx-target="#graduates-container"
-    hx-swap="outerHTML">
+@php
+$rowActions = function ($student) {
+return [
+[
+'label' => 'Detail',
+'title' => 'Detail Profil Alumni',
+'icon' => 'user-search',
+'attrs' => [
+'hx-get' => route('admin.students.graduates.show', $student->id),
+'hx-target' => 'body',
+'hx-swap' => 'beforeend',
+],
+],
+];
+};
+@endphp
 
-    {{-- ============ DESKTOP TABLE (lg ke atas) ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border bg-gray-50/30">
-                <x-ui.table.th width="w-[30%]" sub="Nama | NIS & NISN">Peserta Didik</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Tempat & Tanggal Lahir">Identitas Diri</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]" sub="Rombel | Tahun Ajaran | Tanggal Lulus">Data Kelulusan</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]" sub="Kelola Data">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($graduates as $student)
-            @php
-            $pob = optional($student->vault)->pob_encrypted ?? '-';
-            $dob = optional($student->vault)->dob_encrypted;
-            $last = $student->lastPlacement?->classGroup;
+<x-ui.list id="graduates-container" :paginator="$graduates"
+    empty-icon="graduation-cap"
+    empty-title="Belum Ada Alumni"
+    empty-text="Belum ada data alumni yang terdaftar."
+    :columns="[
+        ['label' => 'Peserta Didik', 'sub' => 'Nama | NIK', 'width' => 'w-[30%]'],
+        ['label' => 'Identitas Diri', 'sub' => 'Tempat & Tanggal Lahir', 'width' => 'w-[30%]'],
+        ['label' => 'Data Kelulusan', 'sub' => 'Tanggal Lulus | Rombel & Tahun Ajaran', 'width' => 'w-[30%]'],
+        ['label' => 'Aksi', 'sub' => 'Kelola Data', 'width' => 'w-[10%]'],
+    ]">
 
-
-            $actions = [
-            ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'attrs' => [
-            'hx-get' => route('admin.students.graduates.show', $student->id),
-            'hx-target' => 'body',
-            'hx-swap' => 'beforeend',
-            ]],
-            ];
-            @endphp
-            <tr class="border-b border-border hover:bg-muted/50 transition-colors">
-
-                {{-- Kolom Peserta Didik --}}
-                <x-ui.table.td>
-                    <div class="flex items-center gap-3 group">
-                        {{-- Memanggil komponen Avatar --}}
-                        <x-ui.avatar :name="$student->name" :gender="$student->gender" :index="$loop->index" />
-
-                        <div class="min-w-0 flex-1">
-                            <x-ui.table.text :text="$student->name ?? '-'" class="font-semibold text-foreground text-sm group-hover:text-primary transition-colors" />
-                            {{-- Menampilkan NIK (Menggantikan NIS & NISN) --}}
-                            <x-ui.table.text :text="optional($student->vault)->nik_encrypted ?? '-'" class="text-xs text-secondary mt-0.5" />
-                        </div>
-                    </div>
-                </x-ui.table.td>
-
-                {{-- Kolom Identitas (TTL dari vault) --}}
-                <x-ui.table.td class="text-sm">
-                    <x-ui.table.text :text="$pob" class="text-foreground" />
-                    <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5">
-                        <i data-lucide="calendar" class="size-3.5 shrink-0 text-slate-400"></i>
-                        <span class="truncate">{{ $dob ? \Carbon\Carbon::parse($dob)->translatedFormat('d F Y') : '-' }}</span>
-                    </div>
-                </x-ui.table.td>
-
-                {{-- Kolom Kelulusan --}}
-                <x-ui.table.td class="text-sm">
-                    <p class="font-semibold text-foreground truncate">{{ $last?->name ?? '-' }}</p>
-                    <p class="text-xs text-secondary mt-0.5">TA {{ $last?->semester?->academicYear?->name ?? '-' }}</p>
-                    <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5">
-                        <i data-lucide="calendar-check" class="size-3.5 shrink-0 text-slate-400"></i>
-                        <span class="truncate">Lulus {{ $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d F Y') : '-' }}</span>
-                    </div>
-                </x-ui.table.td>
-
-                {{-- Kolom Aksi --}}
-                <x-ui.table.td>
-                    <x-ui.table.actions :actions="$actions" />
-                </x-ui.table.td>
-
-            </tr>
-            @empty
-            <tr>
-                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
-                <td colspan="4" class="px-4 py-16 text-center text-secondary">
-                    <div class="flex flex-col items-center gap-3">
-                        <i data-lucide="graduation-cap" class="size-10 text-border"></i>
-                        <p class="font-medium text-sm">Belum ada data alumni yang terdaftar.</p>
-                    </div>
-                </td>
-            </tr>
-            @endforelse
-        </tbody>
-    </x-ui.table>
-
-    {{-- ============ MOBILE CARDS (di bawah lg) ============ --}}
-    {{-- Negative margin membatalkan padding box card (p-5) supaya list mepet ke garis tepi card,
-         tanpa menembus keluar dari card (otomatis nonaktif di lg via lg:hidden).
-         PENTING: jangan tambahkan border-l/border kiri-kanan pada kartu di sini — border vertikal
-         kiri-kanan card sudah disediakan oleh box pembungkus (border-border) di index.blade.php.
-         Menambah border lagi di sini akan menumpuk 2 garis di titik piksel yang sama sehingga
-         terlihat lebih tebal dibanding bagian header/pagination. --}}
-    <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
-        @forelse ($graduates as $student)
+    {{-- DESKTOP --}}
+    <x-slot:rows>
+        @foreach ($graduates as $student)
         @php
+        $nik = optional($student->vault)->nik_encrypted ?? '-';
+        $pob = optional($student->vault)->pob_encrypted ?? '-';
+        $dob = optional($student->vault)->dob_encrypted;
+        $last = $student->lastPlacement?->classGroup;
+        $graduationDate = $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d F Y') : '-';
+        @endphp
+        <tr id="row-graduate-{{ $student->id }}" class="border-b border-border hover:bg-slate-50/80 transition-colors group">
+
+            {{-- Peserta Didik --}}
+            <x-ui.table.td>
+                <div class="flex items-center gap-3">
+                    <x-ui.avatar :name="$student->name" :gender="$student->gender" :index="$loop->index" />
+                    <div class="min-w-0 flex-1">
+                        <x-ui.table.text :text="$student->name ?? '-'" class="font-semibold text-foreground text-sm group-hover:text-primary transition-colors" />
+                        <x-ui.table.text :text="$nik" class="text-xs text-secondary mt-0.5" />
+                    </div>
+                </div>
+            </x-ui.table.td>
+
+            {{-- Identitas Diri --}}
+            <x-ui.table.td class="text-sm">
+                <x-ui.table.text :text="$pob" class="text-foreground" />
+                <div class="flex items-center gap-1.5 text-xs text-secondary mt-0.5">
+                    <i data-lucide="calendar" class="size-3.5 shrink-0 text-slate-400"></i>
+                    <span class="truncate">{{ $dob ? \Carbon\Carbon::parse($dob)->translatedFormat('d F Y') : '-' }}</span>
+                </div>
+            </x-ui.table.td>
+
+            {{-- Data Kelulusan --}}
+            <x-ui.table.td class="text-sm">
+                <p class="text-sm font-medium text-foreground truncate">Lulus {{ $graduationDate }}</p>
+                <div class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+                    <span class="inline-flex items-center gap-1.5 font-medium text-foreground">
+                        <span class="size-2 shrink-0 rounded-full bg-emerald-500 ring-2 ring-emerald-500/15"></span>
+                        <span class="whitespace-nowrap">{{ $last?->name ?? '-' }}</span>
+                    </span>
+                    <span class="h-3 w-px bg-border"></span>
+                    <span class="text-secondary whitespace-nowrap">TA {{ $last?->semester?->academicYear?->name ?? '-' }}</span>
+                </div>
+            </x-ui.table.td>
+
+            {{-- Aksi --}}
+            <x-ui.table.td>
+                <x-ui.table.actions :actions="$rowActions($student)" />
+            </x-ui.table.td>
+
+        </tr>
+        @endforeach
+    </x-slot:rows>
+
+    {{-- MOBILE --}}
+    <x-slot:cards>
+        @foreach ($graduates as $student)
+        @php
+        $nik = optional($student->vault)->nik_encrypted ?? '-';
         $pob = optional($student->vault)->pob_encrypted ?? '-';
         $dob = optional($student->vault)->dob_encrypted;
         $dobLabel = $dob ? \Carbon\Carbon::parse($dob)->translatedFormat('d M Y') : '-';
         $last = $student->lastPlacement?->classGroup;
-
-        $actions = [
-        ['label' => 'Detail Profil Alumni', 'icon' => 'user-search', 'attrs' => [
-        'hx-get' => route('admin.students.graduates.show', $student->id),
-        'hx-target' => 'body',
-        'hx-swap' => 'beforeend',
-        ]],
-        ];
-
+        $graduationDate = $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d M Y') : '-';
         @endphp
 
-        <div title="Detail Profil Alumni"
-            class="px-5 py-4 border-border hover:bg-muted/40 active:bg-muted/60 transition-colors">
+        <x-ui.data-card
+            id="card-graduate-{{ $student->id }}"
+            :title="$student->name ?? '-'"
+            :meta="$nik"
+            badge="Lulus"
+            tone="bg-emerald-50 text-emerald-700"
+            :date="$graduationDate"
+            :rows="[
+                ['label' => 'TTL', 'value' => $pob . ', ' . $dobLabel, 'class' => 'font-medium text-foreground'],
+                ['label' => 'Kelas Terakhir', 'value' => ($last?->name ?? '-') . ' · TA ' . ($last?->semester?->academicYear?->name ?? '-')],
+            ]">
 
-            <div class="flex items-start gap-3">
+            <x-slot:media>
                 <x-ui.avatar :name="$student->name" :gender="$student->gender" :index="$loop->index" />
+            </x-slot:media>
 
-                <div class="min-w-0 flex-1">
-                    {{-- Nama + NIK + badge tahun lulus --}}
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-semibold text-foreground text-sm truncate">
-                                {{ $student->name ?? '-' }}
-                            </p>
-                            <p class="text-xs text-secondary mt-0.5 truncate" title="NIK">
-                                {{ optional($student->vault)->nik_encrypted ?? '-' }}
-                            </p>
-                        </div>
-                    </div>
+            <x-slot:actions>
+                <x-ui.table.actions :actions="$rowActions($student)" labeled />
+            </x-slot:actions>
+        </x-ui.data-card>
+        @endforeach
+    </x-slot:cards>
 
-                    {{-- Identitas & data kelulusan, satu baris per item supaya tidak mepet --}}
-                    <div class="mt-3 border-t border-b border-border divide-y divide-border text-xs">
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="calendar" class="size-3 text-slate-400"></i>
-                                Tempat, Tgl Lahir
-                            </p>
-                            <p class="text-foreground text-right truncate">{{ $pob }}, {{ $dobLabel }}</p>
-                        </div>
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="graduation-cap" class="size-3 text-slate-400"></i>
-                                Kelas Terakhir
-                            </p>
-                            <p class="text-foreground text-right truncate">{{ $last?->name ?? '-' }} · TA {{ $last?->semester?->academicYear?->name ?? '-' }}</p>
-                        </div>
-                        <div class="flex items-center justify-between gap-3 py-2.5">
-                            <p class="text-secondary flex items-center gap-1.5 shrink-0">
-                                <i data-lucide="calendar-check" class="size-3 text-slate-400"></i>
-                                Tanggal Lulus
-                            </p>
-                            <p class="text-foreground text-right truncate">{{ $student->graduation_date ? \Carbon\Carbon::parse($student->graduation_date)->translatedFormat('d M Y') : '-' }}</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Footer: tombol detail rata kanan-bawah --}}
-            <div class="mt-3 flex justify-end">
-                <x-ui.table.actions :actions="$actions" />
-            </div>
-        </div>
-        @empty
-        <div class="px-4 py-16 text-center text-secondary">
-            <div class="flex flex-col items-center gap-3">
-                <i data-lucide="graduation-cap" class="size-10 text-border"></i>
-                <p class="font-medium text-sm">Belum ada data alumni yang terdaftar.</p>
-            </div>
-        </div>
-        @endforelse
-    </div>
-
-    {{-- Memanggil komponen pagination --}}
-    <x-ui.pagination :paginator="$graduates" hxTarget="#graduates-container" />
-
-    <script>
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    </script>
-</div>
+</x-ui.list>
