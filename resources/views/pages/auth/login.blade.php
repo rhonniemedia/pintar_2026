@@ -122,8 +122,10 @@
     }">
 
         <!-- ═══ LOGO ═══ -->
-        <header class="flex flex-col items-center px-7 pt-[calc(env(safe-area-inset-top)+clamp(8px,calc(100dvh_-_770px),32px))] text-center">
-            <div class="relative flex size-[clamp(96px,calc(100dvh_-_680px),128px)] items-center justify-center" aria-hidden="true">
+        <div class="h-8 min-h-2 shrink" aria-hidden="true"></div>
+
+        <header class="flex flex-col items-center px-7 pt-[env(safe-area-inset-top)] text-center">
+            <div class="relative flex size-[clamp(96px,15dvh,128px)] items-center justify-center" aria-hidden="true">
                 <!-- Pattern titik-titik, memudar ke tepi -->
                 <span class="absolute -inset-x-10 inset-y-0 bg-[radial-gradient(rgba(21,44,79,0.3)_1.5px,transparent_1.5px)] bg-[length:12px_12px] bg-center [mask-image:radial-gradient(closest-side,black_35%,transparent)]"></span>
                 <div class="relative flex size-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#24467a] to-[#152c4f] shadow-lg shadow-[#152c4f]/20">
@@ -139,7 +141,9 @@
         </header>
 
         <!-- ═══ FORM ═══ -->
-        <main class="flex-1 px-7 pt-[clamp(16px,calc(100dvh_-_760px),40px)]">
+        <div class="h-[45px] min-h-3 shrink" aria-hidden="true"></div>
+
+        <main class="px-7">
             <h1 class="text-[28px] font-bold leading-tight text-slate-900">Masuk</h1>
             <p class="mt-2 mb-7 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
 
@@ -213,7 +217,9 @@
         </main>
 
         <!-- ═══ FOOTER ═══ -->
-        <footer class="px-6 pt-[clamp(8px,calc(100dvh_-_772px),24px)] pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
+        <div class="h-6 min-h-2 shrink" aria-hidden="true"></div>
+
+        <footer class="mt-auto px-6 pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
             <p>Butuh bantuan masuk?
                 <a href="mailto:admin@pintar.sch.id" class="font-semibold text-[#152c4f]">Hubungi administrator</a>
             </p>
