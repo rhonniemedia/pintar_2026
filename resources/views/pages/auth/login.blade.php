@@ -41,6 +41,20 @@
                 #fff;
         }
 
+        /* Halaman mobile setinggi layar; hanya bisa digeser jika konten tidak muat */
+        @media (max-width: 639px) {
+            .login-bg {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 100vh;
+                height: 100dvh;
+                overflow-y: auto;
+                overscroll-behavior: none;
+            }
+        }
+
         .fl {
             position: relative;
         }
@@ -88,7 +102,7 @@
     {{-- ══════════════════════════════════════════════
          VERSI MOBILE — bersih, lembut, bisa discroll bila layar pendek
          ══════════════════════════════════════════════ --}}
-    <div class="sm:hidden login-bg min-h-[100dvh] w-full flex flex-col" x-data="{
+    <div class="sm:hidden login-bg w-full flex flex-col" x-data="{
         loading: false,
         showPassword: false,
         loginId: @js(old('login_id', '')),
@@ -108,8 +122,8 @@
     }">
 
         <!-- ═══ LOGO ═══ -->
-        <header class="flex flex-col items-center px-7 pt-[calc(env(safe-area-inset-top)+12px)] text-center">
-            <div class="relative flex size-24 items-center justify-center" aria-hidden="true">
+        <header class="flex flex-col items-center px-7 pt-[calc(env(safe-area-inset-top)+clamp(8px,calc(100dvh_-_770px),32px))] text-center">
+            <div class="relative flex size-[clamp(96px,calc(100dvh_-_680px),128px)] items-center justify-center" aria-hidden="true">
                 <!-- Pattern titik-titik, memudar ke tepi -->
                 <span class="absolute -inset-x-10 inset-y-0 bg-[radial-gradient(rgba(21,44,79,0.3)_1.5px,transparent_1.5px)] bg-[length:12px_12px] bg-center [mask-image:radial-gradient(closest-side,black_35%,transparent)]"></span>
                 <div class="relative flex size-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#24467a] to-[#152c4f] shadow-lg shadow-[#152c4f]/20">
@@ -125,9 +139,9 @@
         </header>
 
         <!-- ═══ FORM ═══ -->
-        <main class="flex-1 px-7 pt-6">
+        <main class="flex-1 px-7 pt-[clamp(16px,calc(100dvh_-_760px),40px)]">
             <h1 class="text-[28px] font-bold leading-tight text-slate-900">Masuk</h1>
-            <p class="mt-1 mb-5 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
+            <p class="mt-2 mb-7 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
 
             @if ($errors->any())
             <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3 text-[13px] text-red-700">
@@ -199,11 +213,11 @@
         </main>
 
         <!-- ═══ FOOTER ═══ -->
-        <footer class="px-6 pt-3 pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
+        <footer class="px-6 pt-[clamp(8px,calc(100dvh_-_772px),24px)] pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
             <p>Butuh bantuan masuk?
                 <a href="mailto:admin@pintar.sch.id" class="font-semibold text-[#152c4f]">Hubungi administrator</a>
             </p>
-            <p class="mt-1 text-slate-400">&copy; {{ date('Y') }} Pintar</p>
+            <p class="mt-2 text-slate-400">&copy; {{ date('Y') }} Pintar</p>
         </footer>
     </div>
 
