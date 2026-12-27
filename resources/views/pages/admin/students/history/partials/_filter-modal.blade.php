@@ -11,6 +11,6 @@
         ['label' => 'Semester Keluar', 'name' => 'filter_exit_semester', 'options' => collect($exitSemesterOptions ?? [])->mapWithKeys(fn ($s) => [$s => $s]), 'value' => $filterExitSemester ?? '', 'placeholder' => 'Semua Semester'],
     ]"
     :buttons="[
-        ['type' => 'reset', 'label' => 'Reset Filter'],
-        ['type' => 'apply', 'label' => 'Terapkan Filter', 'url' => route('admin.students.history.index'), 'target' => '#students-history-container', 'include' => '#filter-form'],
+        ['type' => 'reset', 'label' => 'Reset'],
+        ['type' => 'apply', 'label' => 'Terapkan', 'url' => route('admin.students.history.index'), 'target' => '#students-history-container', 'include' => '#filter-form'],
     ]" />

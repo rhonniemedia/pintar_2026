@@ -41,6 +41,6 @@ $alias = $r->concentration->alias ?? '-';
 
     {{-- Kolom Aksi (dropdown fixed, tidak terpotong overflow-hidden) --}}
     <x-ui.table.td>
-        @include('pages.admin.students.data.partials._row-actions', ['r' => $r, 'rombel' => $rombel])
+        @include('pages.admin.students.data.partials._row-actions', ['r' => $r, 'rombel' => $rombel, 'labeled' => true])
     </x-ui.table.td>
 </tr>

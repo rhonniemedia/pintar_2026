@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     @include('components.pwa.pwa-head', ['themeColor' => '#eef1f7'])
@@ -33,25 +33,72 @@
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
+
+        /* ═══ Mobile: latar lembut & label melayang ═══ */
+        .login-bg {
+            background:
+                radial-gradient(120% 340px at 50% 0, #e3ecfa 0%, #f3f6fc 55%, #fff 100%) top / 100% 340px no-repeat,
+                #fff;
+        }
+
+        .fl {
+            position: relative;
+        }
+
+        .fl>label {
+            position: absolute;
+            left: 12px;
+            top: 28px;
+            transform: translateY(-50%);
+            padding: 0 4px;
+            font-size: 15px;
+            line-height: 1.2;
+            color: #64748b;
+            background: #fff;
+            pointer-events: none;
+            white-space: nowrap;
+            transition: top .15s, font-size .15s, color .15s;
+        }
+
+        .fl>input:focus+label,
+        .fl>input:not(:placeholder-shown)+label {
+            top: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #152c4f;
+        }
+
+        .fl>input:-webkit-autofill+label {
+            top: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #152c4f;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .fl>label {
+                transition: none;
+            }
+        }
     </style>
 </head>
 
-<body class="font-sans min-h-screen bg-[#f8f9fb] sm:bg-gray-900" x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 60)">
+<body class="font-sans min-h-screen bg-white sm:bg-gray-900" x-data="{ ready: false }" x-init="setTimeout(() => ready = true, 60)">
 
     {{-- ══════════════════════════════════════════════
-         VERSI MOBILE — Sesuai Referensi Gambar (1 Halaman, Tanpa Scroll)
+         VERSI MOBILE — bersih, lembut, bisa discroll bila layar pendek
          ══════════════════════════════════════════════ --}}
-    <div class="sm:hidden h-[100dvh] w-full relative overflow-hidden flex flex-col bg-[#eef1f7]" x-data="{ 
-        loading: false, 
+    <div class="sm:hidden login-bg min-h-[100dvh] w-full flex flex-col" x-data="{
+        loading: false,
         showPassword: false,
-        loginId: '{{ old('login_id') }}',
+        loginId: @js(old('login_id', '')),
         password: '',
         loginIdError: false,
         passwordError: false,
         validate(e) {
             this.loginIdError = this.loginId.trim() === '';
             this.passwordError = this.password === '';
-            
+
             if (this.loginIdError || this.passwordError) {
                 e.preventDefault();
             } else {
@@ -60,158 +107,104 @@
         }
     }">
 
-        <!-- ═══ AKSEN BACKGROUND ═══ -->
-        <div class="absolute inset-0 pointer-events-none z-0 flex flex-col justify-end" aria-hidden="true">
-            <!-- Kurva biru dongker di bawah -->
-            <svg class="w-full h-[40vh]" viewBox="0 0 100 50" preserveAspectRatio="none">
-                <path d="M0,25 Q50,45 100,5 L100,50 L0,50 Z" fill="#152c4f" />
-            </svg>
-        </div>
-
-        <!-- ═══ CONTENT WRAPPER ═══ -->
-        <div class="relative z-10 flex flex-col h-full px-5 pt-[3dvh] pb-[2dvh] overflow-y-auto no-scrollbar"
-            x-show="ready" x-cloak
-            x-transition:enter="transition ease-out duration-500"
-            x-transition:enter-start="opacity-0 translate-y-3"
-            x-transition:enter-end="opacity-100 translate-y-0">
-
-            <!-- ═══ HEADER ═══ -->
-            <div class="shrink-0 flex flex-col items-center text-center">
-                <!-- Ikon Topi Wisuda -->
-                <div class="flex justify-center mb-[clamp(12px,1.5dvh,24px)]">
-                    <div class="size-[clamp(56px,9dvh,88px)] rounded-full bg-white border-[3px] border-[#152c4f]/10 shadow-md shadow-[#152c4f]/15 flex items-center justify-center relative">
-                        <div class="absolute inset-1 rounded-full bg-[#e31837] shadow-inner flex items-center justify-center">
-                            <i data-lucide="graduation-cap" class="size-[clamp(22px,3.2dvh,34px)] text-white"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <h1 class="text-[#152c4f] text-[clamp(22px,3.4dvh,30px)] font-black tracking-[0.08em] uppercase">
-                    PINTAR
-                </h1>
-                <div class="w-10 h-[3px] rounded-full bg-[#e31837] mt-[clamp(4px,0.6dvh,10px)] mb-[clamp(6px,0.8dvh,12px)]"></div>
-                <p class="text-slate-600 text-[clamp(12.5px,1.7dvh,15px)] font-medium mt-0 max-w-[230px] leading-snug">
-                    Platform Informasi Kesiswaan Terintegrasi
-                </p>
-            </div>
-
-            <!-- Spacer: mendorong kartu turun mendekati footer, menyusut duluan di layar pendek -->
-            <div class="flex-1 min-h-[3dvh]"></div>
-
-            <!-- ═══ KARTU LOGIN ═══ -->
-            <div class="w-full bg-white rounded-[24px] border border-[#152c4f]/10 shadow-[0_18px_45px_-12px_rgba(21,44,79,0.35)] px-6 py-[clamp(18px,3dvh,32px)] shrink-0">
-                <h2 class="text-[clamp(17px,2.2dvh,20px)] font-bold text-slate-900 leading-tight">Selamat Datang Kembali!</h2>
-                <p class="text-[clamp(12.5px,1.6dvh,14px)] text-slate-400 mt-1 mb-[clamp(14px,2dvh,24px)]">Masuk ke akun anda untuk melanjutkan</p>
-
-                <!-- Alert error umum -->
-                @if ($errors->any())
-                <div class="mb-[clamp(12px,1.6dvh,20px)] flex items-start gap-2.5 rounded-xl bg-red-50 border border-red-100 px-3 py-2 text-red-700 text-xs">
-                    <i data-lucide="alert-circle" class="size-4 shrink-0"></i>
-                    <span>{{ $errors->first() }}</span>
-                </div>
-                @endif
-
-                <form method="POST" action="{{ route('login') }}" @submit="validate($event)" class="space-y-[clamp(14px,1.8dvh,22px)]">
-                    @csrf
-
-                    <!-- Input Username -->
-                    <div>
-                        <label for="login_id-m" class="block text-[clamp(12.5px,1.6dvh,14px)] font-bold text-slate-800 mb-1.5">
-                            Username / NIP / Email
-                        </label>
-                        <div class="relative">
-                            <i data-lucide="mail" class="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input
-                                x-model="loginId"
-                                @input="loginIdError = false"
-                                id="login_id-m"
-                                type="text"
-                                name="login_id"
-                                autofocus
-                                autocomplete="username"
-                                placeholder="Masukkan identitas..."
-                                class="w-full pl-10 pr-4 py-[clamp(10px,1.6dvh,14px)] rounded-xl border text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#152c4f] focus:border-[#152c4f] transition-all bg-white"
-                                :class="loginIdError ? 'border-red-400' : 'border-slate-200'" />
-                        </div>
-                    </div>
-
-                    <!-- Input Password -->
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="password-m" class="text-[clamp(12.5px,1.6dvh,14px)] font-bold text-slate-800">
-                                Password
-                            </label>
-                            <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="text-[clamp(12.5px,1.6dvh,14px)] font-bold text-[#e31837] hover:underline">
-                                Lupa password?
-                            </a>
-                        </div>
-                        <div class="relative">
-                            <i data-lucide="lock" class="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                            <input
-                                x-model="password"
-                                @input="passwordError = false"
-                                :type="showPassword ? 'text' : 'password'"
-                                id="password-m"
-                                name="password"
-                                autocomplete="current-password"
-                                placeholder="Masukkan password"
-                                class="w-full pl-10 pr-10 py-[clamp(10px,1.6dvh,14px)] rounded-xl border text-[13px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#152c4f] focus:border-[#152c4f] transition-all bg-white"
-                                :class="passwordError ? 'border-red-400' : 'border-slate-200'" />
-                            <button
-                                type="button"
-                                @click="showPassword = !showPassword"
-                                class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                                tabindex="-1">
-                                <i :data-lucide="showPassword ? 'eye-off' : 'eye'" class="size-4"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Checkbox Ingat Saya -->
-                    <div class="pt-0.5">
-                        <label class="flex items-center gap-2 cursor-pointer select-none text-[clamp(12.5px,1.6dvh,14px)] text-slate-600">
-                            <input type="checkbox" name="remember" class="size-[14px] rounded border-slate-300 text-[#e31837] focus:ring-[#e31837]/30" />
-                            Ingat saya di perangkat ini
-                        </label>
-                    </div>
-
-                    <!-- Tombol Masuk -->
-                    <button
-                        type="submit"
-                        :disabled="loading"
-                        class="w-full flex items-center justify-center gap-2 rounded-xl bg-[#e31837] text-white text-[15px] font-bold py-[clamp(13px,2dvh,18px)] mt-1 shadow-lg shadow-[#e31837]/30 transition-all hover:bg-[#c71530] disabled:opacity-70 disabled:cursor-not-allowed">
-                        <i data-lucide="loader-2" class="size-4 animate-spin" x-show="loading" x-cloak></i>
-                        <span x-text="loading ? 'Memproses...' : 'Masuk Sekarang'"></span>
-                    </button>
-                </form>
-
-                <!-- Divider Atau Masuk Dengan -->
-                <div class="flex items-center gap-3 my-[clamp(14px,1.8dvh,22px)]">
-                    <div class="flex-1 h-px bg-slate-100"></div>
-                    <span class="text-[11px] text-slate-400 font-medium">Atau masuk dengan</span>
-                    <div class="flex-1 h-px bg-slate-100"></div>
-                </div>
-
-                <!-- Tombol Google -->
-                <button type="button" class="w-full flex items-center justify-center gap-2 rounded-xl bg-white border border-slate-200 py-[clamp(13px,2dvh,18px)] text-[14px] font-bold text-slate-700 hover:bg-slate-50 transition-all active:scale-[0.98]">
-                    <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z" />
-                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.99.66-2.25 1.05-3.72 1.05-2.86 0-5.28-1.93-6.15-4.52H2.18v2.84A11 11 0 0 0 12 23z" />
-                        <path fill="#FBBC05" d="M5.85 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.35-2.1V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93l3.67-2.83z" />
-                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.67 2.83C6.72 7.31 9.14 5.38 12 5.38z" />
+        <!-- ═══ LOGO ═══ -->
+        <header class="flex flex-col items-center px-7 pt-[calc(env(safe-area-inset-top)+32px)] text-center">
+            <div class="relative flex size-32 items-center justify-center" aria-hidden="true">
+                <!-- Pattern titik-titik, memudar ke tepi -->
+                <span class="absolute -inset-x-10 inset-y-0 bg-[radial-gradient(rgba(21,44,79,0.3)_1.5px,transparent_1.5px)] bg-[length:12px_12px] bg-center [mask-image:radial-gradient(closest-side,black_35%,transparent)]"></span>
+                <div class="relative flex size-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#24467a] to-[#152c4f] shadow-lg shadow-[#152c4f]/20">
+                    <svg viewBox="0 0 24 24" class="size-11 text-white" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 9l10-5 10 5-10 5z" fill="currentColor" fill-opacity=".15" />
+                        <path d="M6 11.5v5c3.5 3 8.5 3 12 0v-5" />
+                        <path d="M22 9v6" stroke="#ff5a6e" stroke-width="2" />
                     </svg>
-                    Masuk dengan Google
+                </div>
+            </div>
+            <p class="mt-2 text-2xl font-extrabold leading-tight text-[#152c4f]">Pintar</p>
+            <p class="mt-1 text-sm text-slate-500">Platform Informasi Kesiswaan Terintegrasi</p>
+        </header>
+
+        <!-- ═══ FORM ═══ -->
+        <main class="flex-1 px-7 pt-10">
+            <h1 class="text-[28px] font-bold leading-tight text-slate-900">Masuk</h1>
+            <p class="mt-2 mb-7 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
+
+            @if ($errors->any())
+            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3 text-[13px] text-red-700">
+                <i data-lucide="alert-circle" class="size-4 shrink-0 mt-0.5"></i>
+                <span>{{ $errors->first() }}</span>
+            </div>
+            @endif
+
+            @if (session('status'))
+            <div role="status" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-green-50 px-4 py-3 text-[13px] text-green-700">
+                <i data-lucide="check-circle-2" class="size-4 shrink-0 mt-0.5"></i>
+                <span>{{ session('status') }}</span>
+            </div>
+            @endif
+
+            <form method="POST" action="{{ route('login') }}" @submit="validate($event)" novalidate>
+                @csrf
+
+                <div class="fl">
+                    <input x-model="loginId" @input="loginIdError = false" id="login_id-m" type="text" name="login_id"
+                        autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"
+                        placeholder=" "
+                        class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-4"
+                        :class="loginIdError ? 'border-red-400' : 'border-slate-200'" />
+                    <label for="login_id-m">Username / NIP / Email</label>
+                </div>
+                <p x-show="loginIdError" x-cloak class="mt-1.5 text-xs text-red-600">Username, NIP, atau email harus diisi.</p>
+
+                <div class="fl mt-5">
+                    <input x-model="password" @input="passwordError = false" :type="showPassword ? 'text' : 'password'"
+                        id="password-m" type="password" name="password" autocomplete="current-password" enterkeyhint="go"
+                        placeholder=" "
+                        class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-14"
+                        :class="passwordError ? 'border-red-400' : 'border-slate-200'" />
+                    <label for="password-m">Password</label>
+                    <button type="button" @click="showPassword = !showPassword"
+                        :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                        class="absolute right-1 top-1/2 -translate-y-1/2 size-11 flex items-center justify-center rounded-xl text-slate-400 active:bg-slate-100">
+                        <span x-show="!showPassword"><i data-lucide="eye" class="size-[18px]"></i></span>
+                        <span x-show="showPassword" x-cloak><i data-lucide="eye-off" class="size-[18px]"></i></span>
+                    </button>
+                </div>
+                <p x-show="passwordError" x-cloak class="mt-1.5 text-xs text-red-600">Password harus diisi.</p>
+
+                <div class="mt-2 mb-4 flex items-center justify-between gap-3 text-[13px]">
+                    <label class="flex min-h-11 items-center gap-2 select-none text-slate-600">
+                        <input type="checkbox" name="remember" class="size-4 rounded border-slate-300 text-[#152c4f] focus:ring-[#152c4f]/30" />
+                        Ingat saya
+                    </label>
+                    <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="flex min-h-11 items-center font-semibold text-[#152c4f]">Lupa password?</a>
+                </div>
+
+                <button type="submit" :disabled="loading"
+                    class="w-full h-[52px] flex items-center justify-center gap-2 rounded-xl bg-[#152c4f] text-[15px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-70">
+                    <span x-show="loading" x-cloak><i data-lucide="loader-2" class="size-4 animate-spin"></i></span>
+                    <span x-text="loading ? 'Memproses...' : 'Masuk'">Masuk</span>
                 </button>
-            </div>
+            </form>
 
-            <!-- Jarak aman antara kartu dan footer -->
-            <div class="shrink-0 h-[clamp(14px,2dvh,20px)]"></div>
+            <button type="button" class="mt-3 w-full h-[52px] flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition active:scale-[0.98] active:bg-slate-50">
+                <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z" />
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.99.66-2.25 1.05-3.72 1.05-2.86 0-5.28-1.93-6.15-4.52H2.18v2.84A11 11 0 0 0 12 23z" />
+                    <path fill="#FBBC05" d="M5.85 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.35-2.1V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93l3.67-2.83z" />
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.67 2.83C6.72 7.31 9.14 5.38 12 5.38z" />
+                </svg>
+                Masuk dengan Google
+            </button>
+        </main>
 
-            <!-- ═══ FOOTER ═══ -->
-            <div class="text-center shrink-0">
-                <p class="text-[11px] text-slate-500">&copy; {{ date('Y') }} Pintar. Seluruh hak cipta dilindungi.</p>
-            </div>
-        </div>
+        <!-- ═══ FOOTER ═══ -->
+        <footer class="px-6 pt-6 pb-[calc(env(safe-area-inset-bottom)+20px)] text-center text-xs text-slate-500">
+            <p>Butuh bantuan masuk?
+                <a href="mailto:admin@pintar.sch.id" class="font-semibold text-[#152c4f]">Hubungi administrator</a>
+            </p>
+            <p class="mt-2 text-slate-400">&copy; {{ date('Y') }} Pintar</p>
+        </footer>
     </div>
 
     {{-- ══════════════════════════════════════════════

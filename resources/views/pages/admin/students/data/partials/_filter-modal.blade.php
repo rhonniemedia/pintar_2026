@@ -6,8 +6,8 @@
     subtitle="Persempit daftar berdasarkan kriteria berikut"
     icon="sliders-horizontal"
     :buttons="[
-        ['type' => 'reset', 'label' => 'Reset Filter'],
-        ['type' => 'apply', 'label' => 'Terapkan Filter', 'url' => $filterRoute ?? route('admin.students.data.index'), 'target' => '#students-container', 'include' => '[name=search]'],
+        ['type' => 'reset', 'label' => 'Reset'],
+        ['type' => 'apply', 'label' => 'Terapkan', 'url' => $filterRoute ?? route('admin.students.data.index'), 'target' => '#students-container', 'include' => '[name=search]'],
     ]">
 
     {{-- Persiapan Data Opsi untuk Komponen x-ui.select --}}
@@ -52,150 +52,106 @@
     ['value' => 'piatu', 'label' => 'Piatu (Ibu Meninggal)'],
     ['value' => 'yatim_piatu', 'label' => 'Yatim Piatu (Ayah & Ibu Meninggal)'],
     ];
+
+    $labelClass = 'block text-xs font-semibold text-secondary mb-1.5';
+
+    // Satu isian yang sendirian di barisnya dibuat selebar kartu
+    $gradeVisible = $showGradeFilter ?? true;
+    $religionVisible = $showReligionFilter ?? true;
+    $specialVisible = $showSpecialNeedsFilter ?? true;
+    $allergyVisible = $showFoodAllergyFilter ?? false;
     @endphp
 
-    {{-- Grup: Akademik --}}
-    <div class="space-y-3">
-        <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-secondary">
-            <i data-lucide="graduation-cap" class="size-3.5"></i>
-            Akademik
-        </p>
-        <div class="grid grid-cols-2 gap-3">
-            @if($showGradeFilter ?? true)
+    <section class="rounded-2xl border border-border bg-white p-4 space-y-3">
+        <h4 class="flex items-center gap-2 text-sm font-bold text-foreground">
+            <i data-lucide="graduation-cap" class="size-4 text-primary"></i> Akademik
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            @if($gradeVisible)
             <div>
-                <label class="block text-sm font-bold text-foreground mb-2">Kelas</label>
-                <x-ui.select
-                    name="filter_grade"
-                    :options="$gradeOptions"
-                    value="{{ $filterGrade ?? '' }}"
-                    placeholder="Semua Kelas" />
+                <label class="{{ $labelClass }}">Kelas</label>
+                <x-ui.select name="filter_grade" :options="$gradeOptions" value="{{ $filterGrade ?? '' }}" placeholder="Semua Kelas" />
             </div>
             @endif
 
-            <div class="{{ isset($showGradeFilter) && !$showGradeFilter ? 'col-span-2' : '' }}">
-                <label class="block text-sm font-bold text-foreground mb-2">Jurusan</label>
-                <x-ui.select
-                    name="filter_concentration"
-                    :options="$concOptions"
-                    value="{{ $filterConcentration ?? '' }}"
-                    placeholder="Semua Jurusan" />
+            <div class="{{ $gradeVisible ? '' : 'sm:col-span-2' }}">
+                <label class="{{ $labelClass }}">Jurusan</label>
+                <x-ui.select name="filter_concentration" :options="$concOptions" value="{{ $filterConcentration ?? '' }}" placeholder="Semua Jurusan" />
             </div>
         </div>
-    </div>
+    </section>
 
-    {{-- Grup: Demografi --}}
-    <div class="space-y-3 pt-1 border-t border-border/70">
-        <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-secondary pt-3">
-            <i data-lucide="users" class="size-3.5"></i>
-            Demografi
-        </p>
-        <div class="grid grid-cols-2 gap-3">
-            <div class="{{ isset($showReligionFilter) && !$showReligionFilter ? 'col-span-2' : '' }}">
-                <label class="block text-sm font-bold text-foreground mb-2">Jenis Kelamin</label>
-                <x-ui.select
-                    name="filter_gender"
-                    :options="$genderOptions"
-                    value="{{ $filterGender ?? '' }}"
-                    placeholder="Semua Gender" />
+    <section class="rounded-2xl border border-border bg-white p-4 space-y-3">
+        <h4 class="flex items-center gap-2 text-sm font-bold text-foreground">
+            <i data-lucide="users" class="size-4 text-primary"></i> Demografi
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="{{ $religionVisible ? '' : 'sm:col-span-2' }}">
+                <label class="{{ $labelClass }}">Jenis Kelamin</label>
+                <x-ui.select name="filter_gender" :options="$genderOptions" value="{{ $filterGender ?? '' }}" placeholder="Semua Gender" />
             </div>
 
-            @if($showReligionFilter ?? true)
+            @if($religionVisible)
             <div>
-                <label class="block text-sm font-bold text-foreground mb-2">Agama</label>
-                <x-ui.select
-                    name="filter_religion"
-                    :options="$relOptions"
-                    value="{{ $filterReligion ?? '' }}"
-                    placeholder="Semua Agama" />
+                <label class="{{ $labelClass }}">Agama</label>
+                <x-ui.select name="filter_religion" :options="$relOptions" value="{{ $filterReligion ?? '' }}" placeholder="Semua Agama" />
             </div>
             @endif
         </div>
 
-        {{-- Usia --}}
         @if($showAgeFilter ?? true)
-        <div class="rounded-xl border border-border bg-gray-50/60 p-4 mt-3">
-            <label class="flex items-center gap-1.5 text-sm font-bold text-foreground mb-3">
-                <i data-lucide="calendar-clock" class="size-4 text-secondary"></i>
-                Usia pada Tanggal Acuan
-            </label>
-            <div class="flex items-stretch gap-2">
-                <div class="relative w-24 shrink-0">
-                    <input
-                        type="number"
-                        name="filter_age"
-                        min="0"
-                        value="{{ $filterAge ?? '' }}"
-                        placeholder="0"
-                        class="h-11 w-full bg-white border border-border rounded-xl pl-3 pr-9 text-sm text-center font-semibold focus:outline-none focus:border-primary transition-all">
-                    <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-secondary">thn</span>
+        <div class="pt-3 border-t border-border/70">
+            <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3">
+                <div>
+                    <label class="{{ $labelClass }}">Usia (thn)</label>
+                    <input type="number" name="filter_age" min="0" inputmode="numeric" value="{{ $filterAge ?? '' }}" placeholder="0"
+                        class="h-11 w-full bg-white border border-border rounded-xl px-3 text-sm text-center focus:outline-none focus:border-primary transition-colors">
                 </div>
-
-                <i data-lucide="arrow-right" class="size-4 text-secondary shrink-0 self-center"></i>
-
-                <div class="relative flex-1">
-                    <i data-lucide="calendar" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-secondary"></i>
-                    <input
-                        type="date"
-                        name="filter_age_date"
-                        value="{{ $filterAgeDate ?? now()->toDateString() }}"
-                        class="h-11 w-full bg-white border border-border rounded-xl pl-9 pr-3 text-sm focus:outline-none focus:border-primary transition-all">
+                <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="{{ $labelClass }}">Per tanggal</label>
+                        <button type="button" class="mb-1.5 text-xs font-semibold text-primary cursor-pointer"
+                            onclick="document.querySelector('[name=filter_age_date]').value = new Date().toLocaleDateString('en-CA')">
+                            Hari ini
+                        </button>
+                    </div>
+                    <input type="date" name="filter_age_date" value="{{ $filterAgeDate ?? now()->toDateString() }}"
+                        class="h-11 w-full min-w-0 appearance-none bg-white border border-border rounded-xl px-3 text-sm focus:outline-none focus:border-primary transition-colors">
                 </div>
-
-                <button
-                    type="button"
-                    title="Gunakan hari ini"
-                    onclick="const el = document.querySelector('[name=filter_age_date]'); el.valueAsDate = new Date();"
-                    class="h-11 shrink-0 px-3 rounded-xl border border-border bg-white text-xs font-semibold text-secondary hover:bg-muted hover:text-foreground transition-colors cursor-pointer">
-                    Hari ini
-                </button>
             </div>
-            <p class="text-xs text-secondary mt-2">Kosongkan usia jika tidak ingin memfilter berdasarkan umur.</p>
+            <p class="text-xs text-secondary mt-2">Kosongkan usia jika tidak ingin memfilter umur.</p>
         </div>
         @endif
-    </div>
+    </section>
 
-    {{-- Grup: Lainnya --}}
-    @if(($showSpecialNeedsFilter ?? true) || ($showOrphanStatusFilter ?? true) || ($showFoodAllergyFilter ?? true))
-    <div class="space-y-3 pt-1 border-t border-border/70">
-        <p class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-secondary pt-3">
-            <i data-lucide="heart-pulse" class="size-3.5"></i>
-            Lainnya
-        </p>
-        <div class="grid grid-cols-2 gap-3">
-            @if($showSpecialNeedsFilter ?? true)
-            <div>
-                <label class="block text-sm font-bold text-foreground mb-2">Kebutuhan Khusus</label>
-                <x-ui.select
-                    name="filter_special_needs"
-                    :options="$specialNeedsOptions"
-                    value="{{ $filterSpecialNeeds ?? '' }}"
-                    placeholder="Semua Kondisi" />
+    @if($specialVisible || $allergyVisible || ($showOrphanStatusFilter ?? true))
+    <section class="rounded-2xl border border-border bg-white p-4 space-y-3">
+        <h4 class="flex items-center gap-2 text-sm font-bold text-foreground">
+            <i data-lucide="heart-pulse" class="size-4 text-primary"></i> Lainnya
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            @if($specialVisible)
+            <div class="{{ $allergyVisible ? '' : 'sm:col-span-2' }}">
+                <label class="{{ $labelClass }}">Kebutuhan Khusus</label>
+                <x-ui.select name="filter_special_needs" :options="$specialNeedsOptions" value="{{ $filterSpecialNeeds ?? '' }}" placeholder="Semua Kondisi" />
             </div>
             @endif
 
-            @if($showFoodAllergyFilter ?? false)
-            <div>
-                <label class="block text-sm font-bold text-foreground mb-2">Alergi Makanan</label>
-                <x-ui.select
-                    name="filter_food_allergy"
-                    :options="$foodAllergyOptions"
-                    value="{{ $filterFoodAllergy ?? '' }}"
-                    placeholder="Semua Siswa" />
+            @if($allergyVisible)
+            <div class="{{ $specialVisible ? '' : 'sm:col-span-2' }}">
+                <label class="{{ $labelClass }}">Alergi Makanan</label>
+                <x-ui.select name="filter_food_allergy" :options="$foodAllergyOptions" value="{{ $filterFoodAllergy ?? '' }}" placeholder="Semua Siswa" />
             </div>
             @endif
 
             @if($showOrphanStatusFilter ?? true)
-            <div class="col-span-2">
-                <label class="block text-sm font-bold text-foreground mb-2">Status Yatim/Piatu</label>
-                <x-ui.select
-                    name="filter_orphan_status"
-                    :options="$orphanOptions"
-                    value="{{ $filterOrphanStatus ?? '' }}"
-                    placeholder="Semua Siswa" />
+            <div class="sm:col-span-2">
+                <label class="{{ $labelClass }}">Status Yatim/Piatu</label>
+                <x-ui.select name="filter_orphan_status" :options="$orphanOptions" value="{{ $filterOrphanStatus ?? '' }}" placeholder="Semua Siswa" />
             </div>
             @endif
         </div>
-    </div>
+    </section>
     @endif
 
 </x-ui.modal>

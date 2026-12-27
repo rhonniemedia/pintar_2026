@@ -1,39 +1,48 @@
 <div id="modal-container"
-    x-data="{ 
-        open: false,
-        closeModal() {
-            this.open = false;
-            setTimeout(() => document.getElementById('modal-container').outerHTML = '<div id=\'modal-container\'></div>', 300);
-        }
-    }"
-    x-init="setTimeout(() => open = true, 50)"
-    @close-modal.window="closeModal()">
+    x-data="{ open: false, isLoading: false, step: {{ (int) ($currentStep ?? 1) }} }"
+    x-init="
+        setTimeout(() => open = true, 50);
+        $watch('open', value => { if (!value) setTimeout(() => document.getElementById('modal-container').outerHTML = '<div id=\'modal-container\'></div>', 300) })
+    "
+    @close-modal.window="open = false">
 
-    <x-ui.modal show="open" maxWidth="3xl">
+    {{-- Footer berada di luar isi yang diganti HTMX, jadi tombolnya mengikuti variabel step dan isLoading --}}
+    <x-ui.modal
+        show="open"
+        maxWidth="3xl"
+        id="edit-modal-scroll-area"
+        title="Edit Data Peserta Didik"
+        :subtitle="mb_strtoupper($student->name)"
+        icon="pencil"
+        :buttons="[
+            ['type' => 'cancel', 'attrs' => ['x-show' => 'step === 1']],
+            ['type' => 'button', 'label' => 'Kembali', 'icon' => 'arrow-left', 'attrs' => [
+                'x-show' => 'step > 1',
+                'x-cloak' => true,
+                ':disabled' => 'isLoading',
+                '@click' => 'document.getElementById(\'edit-step-back\').click()',
+            ]],
+            ['type' => 'submit', 'label' => 'Lanjut', 'icon' => 'arrow-right', 'attrs' => [
+                'form' => 'edit-student-form',
+                'x-show' => '!isLoading && step < 5',
+            ]],
+            ['type' => 'submit', 'label' => 'Simpan', 'icon' => 'save', 'attrs' => [
+                'form' => 'edit-student-form',
+                'x-show' => '!isLoading && step === 5',
+                'x-cloak' => true,
+            ]],
+            ['type' => 'button', 'variant' => 'primary', 'label' => 'Menyimpan...', 'icon' => 'loader-2', 'attrs' => [
+                'x-show' => 'isLoading',
+                'x-cloak' => true,
+                'disabled' => true,
+                'class' => '[&_svg]:animate-spin',
+            ]],
+        ]">
 
-        {{-- WADAH BARU: HTMX hanya akan mengganti elemen div ini beserta isinya, modal luarnya tidak tersentuh --}}
-        <div id="edit-modal-content" class="flex flex-col flex-1 min-h-0 h-full w-full"
-            x-data="{ 
-                isSpecial: '{{ old('is_special_condition', $student->is_special_condition ?? 'no') }}',
-                isLoading: false
-            }">
-
-            {{-- Modal Header --}}
-            <div class="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-6 py-4 sm:py-5 border-b border-border bg-slate-50/50 shrink-0">
-                <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-                    <div class="size-11 sm:size-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 shadow-sm">
-                        <i data-lucide="pencil" class="size-5 sm:size-6"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="font-bold text-foreground text-base sm:text-lg leading-tight truncate">Edit Data Peserta Didik</h3>
-                        <p class="text-xs sm:text-sm text-secondary mt-0.5 truncate uppercase">{{ $student->name }}</p>
-                    </div>
-                </div>
-                <button type="button" @click="closeModal()"
-                    class="size-8 sm:size-9 flex items-center justify-center rounded-lg border border-border bg-white text-secondary hover:bg-error/10 hover:text-error hover:border-error/30 transition-colors cursor-pointer shrink-0">
-                    <i data-lucide="x" class="size-4 pointer-events-none"></i>
-                </button>
-            </div>
+        {{-- HTMX hanya mengganti elemen ini beserta isinya --}}
+        <div id="edit-modal-content"
+            x-data="{ isSpecial: '{{ old('is_special_condition', $student->is_special_condition ?? 'no') }}' }"
+            x-init="step = {{ (int) ($currentStep ?? 1) }}; isLoading = false; $nextTick(() => $el.parentElement.scrollTop = 0)">
 
             {{-- Stepper Navigation --}}
             @php
@@ -46,9 +55,8 @@
             ];
             $activeStep = (int) ($currentStep ?? 1);
             @endphp
-            <div class="sticky top-0 z-20 bg-white border-b border-border shadow-sm shrink-0">
-                {{-- PERUBAHAN: pb-3 sm:pb-7 diubah menjadi pb-6 sm:pb-10 agar teks 2 baris tidak terpotong --}}
-                <div class="flex items-center px-4 sm:px-10 pt-4 pb-6 sm:pb-10">
+            <div class="sticky -top-4 sm:-top-6 z-20 -mx-4 -mt-4 sm:-mx-6 sm:-mt-6 mb-4 sm:mb-6 bg-white border-b border-border shadow-sm">
+                <div class="flex items-center px-4 sm:px-10 pt-4 pb-3 sm:pb-10">
                     @foreach($steps as $number => $step)
                     <div class="relative shrink-0">
                         <button type="button"
@@ -80,6 +88,9 @@
                     @endif
                     @endforeach
                 </div>
+                <p class="sm:hidden pb-3 text-center text-xs font-semibold text-secondary">
+                    Langkah {{ $activeStep }} dari 5 · <span class="text-primary">{{ $steps[$activeStep]['label'] }}</span>
+                </p>
             </div>
 
             @php
@@ -129,11 +140,11 @@
             ]);
             @endphp
 
-            <div id="edit-modal-scroll-area" class="block p-4 sm:p-6 overflow-y-auto sm:max-h-[60vh] bg-slate-50/30 flex-1 [scrollbar-gutter:stable]">
+            <div>
 
                 @if($activeStep === 1)
                 {{-- STEP 1: IDENTITAS DIRI --}}
-                <form id="edit-student-form"
+                <form id="edit-student-form" data-no-loader
                     @htmx:before-request="isLoading = true"
                     @htmx:after-request="isLoading = false"
                     hx-put="{{ route('admin.students.edit.personal.update', ['id' => $student->id, 'step' => 1]) }}"
@@ -152,12 +163,12 @@
                         {{-- Baris 2: NIK & NISN --}}
                         <div>
                             <label class="{{ $labelClass }}">Nomor Induk Kependudukan (NIK)</label>
-                            <input type="text" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $student->vault->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} font-mono @error('nik') {{ $errorClass }} @enderror">
+                            <input type="text" name="nik" inputmode="numeric" maxlength="16" value="{{ old('nik', $student->vault->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} @error('nik') {{ $errorClass }} @enderror">
                             @error('nik') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
                             <label class="{{ $labelClass }}">NISN</label>
-                            <input type="text" name="nisn" inputmode="numeric" maxlength="10" value="{{ old('nisn', $student->vault->nisn_encrypted ?? '') }}" placeholder="Masukkan NISN" class="{{ $inputClass }} font-mono @error('nisn') {{ $errorClass }} @enderror">
+                            <input type="text" name="nisn" inputmode="numeric" maxlength="10" value="{{ old('nisn', $student->vault->nisn_encrypted ?? '') }}" placeholder="Masukkan NISN" class="{{ $inputClass }} @error('nisn') {{ $errorClass }} @enderror">
                             @error('nisn') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
@@ -213,7 +224,7 @@
 
                 @if($activeStep === 2)
                 {{-- STEP 2: ALAMAT & KONTAK --}}
-                <form id="edit-student-form"
+                <form id="edit-student-form" data-no-loader
                     @htmx:before-request="isLoading = true"
                     @htmx:after-request="isLoading = false"
                     hx-put="{{ route('admin.students.edit.personal.update', ['id' => $student->id, 'step' => 2]) }}"
@@ -223,7 +234,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="{{ $labelClass }}">Nomor Telepon / WhatsApp</label>
-                            <input type="text" name="phone_number" inputmode="tel" value="{{ old('phone_number', $student->vault->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} font-mono @error('phone_number') {{ $errorClass }} @enderror">
+                            <input type="text" name="phone_number" inputmode="tel" value="{{ old('phone_number', $student->vault->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} @error('phone_number') {{ $errorClass }} @enderror">
                             @error('phone_number') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
@@ -320,7 +331,7 @@
                 @php
                 $hasWali = $student->guardians->contains(fn($g) => $g->relationship === \App\Enums\Student\FamilyRelation::WALI || $g->relationship === 'guardian');
                 @endphp
-                <form id="edit-student-form"
+                <form id="edit-student-form" data-no-loader
                     x-data="{ showWali: {{ $hasWali ? 'true' : 'false' }} }"
                     @htmx:before-request="isLoading = true"
                     @htmx:after-request="isLoading = false"
@@ -377,7 +388,7 @@
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">Nomor Induk Kependudukan (NIK)</label>
-                                    <input type="text" name="guardians[{{ $relValue }}][nik]" inputmode="numeric" maxlength="16" value="{{ old('guardians.'.$relValue.'.nik', $guardian?->vault?->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} font-mono @error('guardians.'.$relValue.'.nik') {{ $errorClass }} @enderror">
+                                    <input type="text" name="guardians[{{ $relValue }}][nik]" inputmode="numeric" maxlength="16" value="{{ old('guardians.'.$relValue.'.nik', $guardian?->vault?->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} @error('guardians.'.$relValue.'.nik') {{ $errorClass }} @enderror">
                                     @error('guardians.'.$relValue.'.nik') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -393,7 +404,7 @@
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">No Telepon / WhatsApp</label>
-                                    <input type="text" name="guardians[{{ $relValue }}][phone_number]" inputmode="tel" value="{{ old('guardians.'.$relValue.'.phone_number', $guardian?->vault?->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} font-mono @error('guardians.'.$relValue.'.phone_number') {{ $errorClass }} @enderror">
+                                    <input type="text" name="guardians[{{ $relValue }}][phone_number]" inputmode="tel" value="{{ old('guardians.'.$relValue.'.phone_number', $guardian?->vault?->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} @error('guardians.'.$relValue.'.phone_number') {{ $errorClass }} @enderror">
                                     @error('guardians.'.$relValue.'.phone_number') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -448,7 +459,7 @@
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">Nomor Induk Kependudukan (NIK)</label>
-                                    <input type="text" name="guardians[{{ $relValue }}][nik]" inputmode="numeric" maxlength="16" value="{{ old('guardians.'.$relValue.'.nik', $guardian?->vault?->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} font-mono @error('guardians.'.$relValue.'.nik') {{ $errorClass }} @enderror">
+                                    <input type="text" name="guardians[{{ $relValue }}][nik]" inputmode="numeric" maxlength="16" value="{{ old('guardians.'.$relValue.'.nik', $guardian?->vault?->nik_encrypted ?? '') }}" placeholder="Masukkan 16 digit NIK" class="{{ $inputClass }} @error('guardians.'.$relValue.'.nik') {{ $errorClass }} @enderror">
                                     @error('guardians.'.$relValue.'.nik') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -460,7 +471,7 @@
                                 </div>
                                 <div>
                                     <label class="{{ $labelClass }}">No Telepon / WhatsApp</label>
-                                    <input type="text" name="guardians[{{ $relValue }}][phone_number]" inputmode="tel" value="{{ old('guardians.'.$relValue.'.phone_number', $guardian?->vault?->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} font-mono @error('guardians.'.$relValue.'.phone_number') {{ $errorClass }} @enderror">
+                                    <input type="text" name="guardians[{{ $relValue }}][phone_number]" inputmode="tel" value="{{ old('guardians.'.$relValue.'.phone_number', $guardian?->vault?->phone_number_encrypted ?? '') }}" placeholder="Contoh: 081234567890" class="{{ $inputClass }} @error('guardians.'.$relValue.'.phone_number') {{ $errorClass }} @enderror">
                                     @error('guardians.'.$relValue.'.phone_number') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                                 </div>
 
@@ -519,7 +530,7 @@
 
                 @if($activeStep === 4)
                 {{-- STEP 4: AKADEMIK & RIWAYAT --}}
-                <form id="edit-student-form"
+                <form id="edit-student-form" data-no-loader
                     @htmx:before-request="isLoading = true"
                     @htmx:after-request="isLoading = false"
                     hx-put="{{ route('admin.students.edit.personal.update', ['id' => $student->id, 'step' => 4]) }}"
@@ -542,7 +553,7 @@
                         {{-- Baris 2: NPSN & Status Sekolah --}}
                         <div>
                             <label class="{{ $labelClass }}">NPSN Sekolah Asal</label>
-                            <input type="text" name="previous_school_npsn" value="{{ old('previous_school_npsn', $student->previous_school_npsn ?? '') }}" placeholder="Masukkan NPSN sekolah asal" class="{{ $inputClass }} font-mono @error('previous_school_npsn') {{ $errorClass }} @enderror">
+                            <input type="text" name="previous_school_npsn" value="{{ old('previous_school_npsn', $student->previous_school_npsn ?? '') }}" placeholder="Masukkan NPSN sekolah asal" class="{{ $inputClass }} @error('previous_school_npsn') {{ $errorClass }} @enderror">
                             @error('previous_school_npsn') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
                         </div>
                         <div>
@@ -585,7 +596,7 @@
 
                 @if($activeStep === 5)
                 {{-- STEP 5: KESEHATAN, MINAT & KARIR --}}
-                <form id="edit-student-form"
+                <form id="edit-student-form" data-no-loader
                     @htmx:before-request="isLoading = true"
                     @htmx:after-request="isLoading = false"
                     hx-put="{{ route('admin.students.edit.personal.update', ['id' => $student->id, 'step' => 5]) }}"
@@ -805,62 +816,12 @@
 
             </div>
 
-            {{-- Footer Modal --}}
-            <div class="mt-auto px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex items-center justify-between gap-2 shrink-0">
-                <div>
-                    @if($activeStep === 1)
-                    <button type="button" @click="closeModal()"
-                        class="px-5 py-2.5 rounded-xl border border-border bg-white text-secondary text-sm font-semibold hover:bg-muted hover:border-gray-300 transition-all cursor-pointer">
-                        Batal
-                    </button>
-                    @else
-                    <button type="button"
-                        hx-get="{{ route('admin.students.edit.personal', ['id' => $student->id, 'step' => $activeStep - 1]) }}"
-                        hx-target="#edit-modal-content" hx-select="#edit-modal-content" hx-swap="outerHTML"
-                        class="flex items-center gap-1.5 px-5 py-2.5 rounded-xl border border-border bg-white text-secondary text-sm font-semibold hover:bg-muted hover:border-gray-300 transition-all cursor-pointer">
-                        <i data-lucide="arrow-left" class="size-4"></i>
-                        <span>Kembali</span>
-                    </button>
-                    @endif
-                </div>
-
-                <div class="flex items-center gap-3">
-                    <span class="hidden sm:inline text-xs text-secondary font-medium">Langkah {{ $activeStep }} dari 5</span>
-
-                    @if($activeStep < 5)
-                        <button type="submit" form="edit-student-form" :disabled="isLoading"
-                        class="flex items-center justify-center min-w-[160px] px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 shadow-sm shadow-primary/30 transition-all cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed">
-
-                        {{-- Tampilan Normal --}}
-                        <div x-show="!isLoading" class="flex items-center gap-1.5">
-                            <span>Simpan & Lanjut</span>
-                            <i data-lucide="arrow-right" class="size-4"></i>
-                        </div>
-
-                        {{-- Tampilan Loading --}}
-                        <div x-show="isLoading" x-cloak class="flex items-center gap-1.5">
-                            <i data-lucide="loader-2" stroke-width="3" class="size-4 animate-spin"></i>
-                            <span>Menyimpan...</span>
-                        </div>
-                        </button>
-                        @else
-                        <button type="submit" form="edit-student-form" :disabled="isLoading"
-                            class="flex items-center justify-center min-w-[210px] px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 shadow-sm shadow-primary/30 transition-all cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed">
-
-                            {{-- Tampilan Normal --}}
-                            <div x-show="!isLoading" class="flex items-center gap-1.5">
-                                <span>Simpan Perubahan Final</span>
-                            </div>
-
-                            {{-- Tampilan Loading --}}
-                            <div x-show="isLoading" x-cloak class="flex items-center gap-1.5">
-                                <i data-lucide="loader-2" stroke-width="3" class="size-4 animate-spin"></i>
-                                <span>Menyimpan...</span>
-                            </div>
-                        </button>
-                        @endif
-                </div>
-            </div>
+            {{-- Pemicu tombol Kembali di footer --}}
+            @if($activeStep > 1)
+            <button type="button" id="edit-step-back" class="hidden"
+                hx-get="{{ route('admin.students.edit.personal', ['id' => $student->id, 'step' => $activeStep - 1]) }}"
+                hx-target="#edit-modal-content" hx-select="#edit-modal-content" hx-swap="outerHTML"></button>
+            @endif
 
             {{-- Script ditempatkan di sini agar dieksekusi ulang saat HTMX mengganti konten --}}
             <script>

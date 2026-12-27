@@ -1,6 +1,7 @@
 @php
 $rowActions = fn ($r) => [
 [
+'group' => 'Detail',
 'label' => 'Detail Peserta Didik',
 'icon' => 'user-search',
 'show' => (bool) $r->student,
@@ -11,6 +12,7 @@ $rowActions = fn ($r) => [
 ],
 ],
 [
+'group' => 'Manajemen Data',
 'label' => 'Hapus',
 'icon' => 'trash-2',
 'variant' => 'danger',

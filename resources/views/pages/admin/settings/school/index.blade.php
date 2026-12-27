@@ -5,7 +5,7 @@
 @section('page_subtitle', 'Kelola identitas dan profil sekolah')
 
 @section('content')
-<div class="p-8 space-y-5"
+<div class="px-5 py-8 md:p-8 space-y-5"
     x-data="schoolApp(@js($schoolData))"
     @school-updated.window="
         Object.assign(school, $event.detail.school);
@@ -23,7 +23,7 @@
             hx-get="{{ route('admin.master-data.school.edit') }}"
             hx-target="#modal-form-container"
             hx-swap="innerHTML"
-            class="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-full font-semibold text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-primary/30 shrink-0">
+            class="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded-full font-semibold text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-primary/30 shrink-0">
             <i data-lucide="pencil" class="size-4"></i>
             <span>Edit Data Sekolah</span>
         </button>

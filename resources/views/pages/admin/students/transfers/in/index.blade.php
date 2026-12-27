@@ -30,16 +30,16 @@
     </x-ui.page-header>
 
     {{-- TABS NAVIGATION --}}
-    <div class="flex items-center gap-5 sm:gap-6 border-b border-border mb-6 overflow-x-auto scrollbar-hide">
+    <div class="grid grid-cols-2 sm:flex sm:gap-6 border-b border-border mb-6">
         <a href="{{ route('admin.students.transfer.in.index') }}"
-            class="flex items-center gap-2 pb-3 text-sm font-bold border-b-2 whitespace-nowrap transition-colors border-primary text-primary">
-            <i data-lucide="user-plus" class="size-4"></i>
-            <span>Mutasi Masuk</span>
+            class="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-1 py-3 sm:pt-0 -mb-px text-xs sm:text-sm font-semibold sm:font-bold text-center border-b-2 transition-colors border-primary text-primary" aria-current="page">
+            <i data-lucide="user-plus" class="size-5 sm:size-4 shrink-0"></i>
+            <span class="truncate max-w-full">Mutasi Masuk</span>
         </a>
         <a href="{{ route('admin.students.transfer.out.index') }}"
-            class="flex items-center gap-2 pb-3 text-sm font-bold border-b-2 whitespace-nowrap transition-colors border-transparent text-secondary hover:text-foreground hover:border-border">
-            <i data-lucide="user-minus" class="size-4"></i>
-            <span>Mutasi Keluar</span>
+            class="min-w-0 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 px-1 py-3 sm:pt-0 -mb-px text-xs sm:text-sm font-semibold sm:font-bold text-center border-b-2 transition-colors border-transparent text-secondary hover:text-foreground hover:border-border">
+            <i data-lucide="user-minus" class="size-5 sm:size-4 shrink-0"></i>
+            <span class="truncate max-w-full">Mutasi Keluar</span>
         </a>
     </div>
 

@@ -6,7 +6,22 @@
 
 @section('content')
 <div class="px-5 py-8 md:p-8"
-    x-data="{}"
+    x-data="{
+        filterModalOpen: false,
+        isFilterActive: @js((bool) (($filterGrade ?? '') || ($filterConcentration ?? ''))),
+        checkFilterStatus() {
+            this.isFilterActive = Array.from(document.querySelectorAll('#class-group-filter-form input[name]'))
+                .some(input => input.value !== '');
+        }
+    }"
+    {{-- Ikutkan pilihan di modal saat mengetik di pencarian --}}
+    @htmx:config-request="
+        if ($event.detail.elt.closest('#filter-form')) {
+            document.querySelectorAll('#class-group-filter-form input[name]')
+                .forEach(input => $event.detail.parameters[input.name] = input.value);
+        }
+    "
+    @htmx:after-request.document="checkFilterStatus()"
     @class-group-saved.window="
         const container = document.getElementById('form-modal-content');
         if (container) container.innerHTML = '';
@@ -58,33 +73,28 @@
     {{-- 3. PANEL DAFTAR ROMBEL --}}
     <x-ui.panel title="Daftar Rombel" subtitle="Gunakan fitur pencarian dan filter untuk merampingkan data." icon="notebook-pen">
         <x-slot:filters>
-            @php
-            $gradeFilter = [
-            ['value' => '', 'label' => 'Semua Kelas'],
-            ['value' => '10', 'label' => 'Kelas X'],
-            ['value' => '11', 'label' => 'Kelas XI'],
-            ['value' => '12', 'label' => 'Kelas XII'],
-            ];
+            <div class="flex items-center gap-3 w-full lg:w-auto [&>form]:flex-1 [&>form]:min-w-0">
+                <x-ui.filter-bar
+                    :url="route('admin.students.group.index')"
+                    list-id="class-groups-container"
+                    :search="$search ?? ''"
+                    search-placeholder="Cari rombel..." />
 
-            $concentrationFilter = [['value' => '', 'label' => 'Semua Jurusan']];
-            foreach ($concentrationOptions as $id => $name) {
-            $concentrationFilter[] = ['value' => $id, 'label' => $name];
-            }
-            @endphp
-
-            <x-ui.filter-bar
-                :url="route('admin.students.group.index')"
-                list-id="class-groups-container"
-                :search="$search ?? ''"
-                search-placeholder="Cari rombel..."
-                :filters="[
-                    ['name' => 'filter_grade', 'options' => $gradeFilter, 'value' => $filterGrade ?? '', 'placeholder' => 'Semua Kelas'],
-                    ['name' => 'filter_concentration', 'options' => $concentrationFilter, 'value' => $filterConcentration ?? '', 'placeholder' => 'Semua Jurusan'],
-                ]" />
+                <button type="button" @click="filterModalOpen = true" title="Filter" aria-label="Filter"
+                    class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-white hover:bg-muted transition-colors cursor-pointer focus:outline-none">
+                    <i data-lucide="filter" class="size-4 text-secondary"></i>
+                    <span x-show="isFilterActive" x-cloak class="absolute -top-1 -right-1 flex h-3 w-3">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-primary border-2 border-white"></span>
+                    </span>
+                </button>
+            </div>
         </x-slot:filters>
 
         @include('pages.admin.students.groups.partials._table', compact('classGroups'))
     </x-ui.panel>
+
+    @include('pages.admin.students.groups.partials._filter-modal')
 
     {{-- 4. WADAH MODAL FORM (JANGAN DIHAPUS DENGAN outerHTML) --}}
     <div id="form-modal-content"></div>

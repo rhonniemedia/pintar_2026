@@ -1,171 +1,86 @@
-<div id="master-data-container"
-    hx-trigger="refreshTable from:body"
-    hx-get="{{ route('admin.master-data.academic') }}?tab=semester{{ request('search') ? '&search=' . urlencode(request('search')) : '' }}"
-    hx-target="#master-data-container"
-    hx-swap="outerHTML">
+@php
+// Satu definisi aksi untuk tabel desktop dan kartu mobile
+$rowActions = fn ($r) => [
+[
+'group' => 'Perubahan',
+'label' => 'Edit',
+'icon' => 'pencil',
+'attrs' => [
+'hx-get' => route('admin.master-data.semester.edit', $r->id),
+'hx-target' => '#modal-form-container',
+'hx-swap' => 'innerHTML',
+],
+],
+[
+'group' => 'Manajemen Data',
+'label' => 'Hapus',
+'icon' => 'trash-2',
+'variant' => 'danger',
+'confirm' => [
+'title' => 'Hapus Semester?',
+'message' => "Semester '{$r->code}' beserta rombel dan salinan penempatan siswanya akan dihapus permanen.",
+'url' => route('admin.master-data.semester.destroy', $r->id),
+],
+],
+];
+@endphp
 
-    {{-- ============ 1. DESKTOP TABLE ============ --}}
-    <x-ui.table>
-        <thead>
-            <tr class="border-b border-border bg-gray-50/30">
-                <x-ui.table.th width="w-[30%]">Kode Semester</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]">Tipe & Tahun Ajaran</x-ui.table.th>
-                <x-ui.table.th width="w-[30%]">Status</x-ui.table.th>
-                <x-ui.table.th width="w-[10%]">Aksi</x-ui.table.th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse ($data as $r)
-            <tr id="row-sem-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
-                <x-ui.table.td>
-                    <x-ui.table.text :text="$r->code" class="inline-block max-w-full align-top font-semibold text-foreground text-sm font-mono bg-muted px-2 py-1 rounded" />
-                </x-ui.table.td>
+<x-ui.list id="master-data-container" :paginator="$data->withQueryString()"
+    empty-icon="inbox"
+    empty-title="Belum Ada Data"
+    empty-text="Tidak ada data semester."
+    :columns="[
+        ['label' => 'Kode Semester', 'width' => 'w-[30%]'],
+        ['label' => 'Tipe & Tahun Ajaran', 'width' => 'w-[30%]'],
+        ['label' => 'Status', 'width' => 'w-[30%]'],
+        ['label' => 'Aksi', 'width' => 'w-[10%]'],
+    ]">
 
-                <x-ui.table.td>
-                    <x-ui.table.text :text="'Semester ' . ($r->type === 'odd' ? 'Ganjil' : 'Genap')" class="font-semibold text-foreground text-sm capitalize" />
-                    <x-ui.table.text :text="'TA: ' . ($r->academicYear->name ?? '-')" class="text-xs text-secondary mt-0.5" />
-                </x-ui.table.td>
+    {{-- DESKTOP --}}
+    <x-slot:rows>
+        @foreach ($data as $r)
+        <tr id="row-sem-{{ $r->id }}" class="border-b border-border hover:bg-muted/50 transition-colors">
+            <x-ui.table.td>
+                <x-ui.table.text :text="$r->code" class="inline-block max-w-full align-top font-semibold text-foreground text-sm bg-muted px-2 py-1 rounded" />
+            </x-ui.table.td>
 
-                <x-ui.table.td>
-                    @if($r->status === 'active')
-                    <span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold border border-emerald-500/20">Aktif</span>
-                    @else
-                    <span class="px-2 py-1 rounded-md bg-slate-500/10 text-slate-700 text-xs font-bold border border-slate-500/20">Tidak Aktif</span>
-                    @endif
-                </x-ui.table.td>
+            <x-ui.table.td>
+                <x-ui.table.text :text="'Semester ' . ($r->type === 'odd' ? 'Ganjil' : 'Genap')" class="font-semibold text-foreground text-sm" />
+                <x-ui.table.text :text="'TA: ' . ($r->academicYear->name ?? '-')" class="text-xs text-secondary mt-0.5" />
+            </x-ui.table.td>
 
-                {{-- :visible="true" agar dropdown (jika aksi > 2) tidak terpotong --}}
-                <x-ui.table.td :visible="true">
-                    @php
-                    $actions = [
-                    [
-                    'label' => 'Edit',
-                    'icon' => 'pencil',
-                    'attrs' => [
-                    'hx-get' => route('admin.master-data.semester.edit', $r->id),
-                    'hx-target' => '#modal-form-container',
-                    'hx-swap' => 'innerHTML',
-                    ],
-                    ],
-                    [
-                    'label' => 'Hapus',
-                    'icon' => 'trash-2',
-                    'variant' => 'danger',
-                    'confirm' => [
-                    'title' => 'Hapus Semester?',
-                    'message' => "Semester '{$r->code}' beserta rombel dan salinan penempatan siswanya akan dihapus permanen.",
-                    'url' => route('admin.master-data.semester.destroy', $r->id),
-                    ],
-                    ],
-                    ];
-                    @endphp
-                    <x-ui.table.actions :actions="$actions" />
-                </x-ui.table.td>
-            </tr>
-            @empty
-            <tr>
-                {{-- td mentah: py-16 bentrok dengan py-4 bawaan komponen td --}}
-                <td colspan="4" class="px-4 py-16 text-center text-secondary">
-                    <div class="flex flex-col items-center gap-3">
-                        <i data-lucide="inbox" class="size-10 text-border"></i>
-                        <p class="font-medium">Tidak ada data semester</p>
-                    </div>
-                </td>
-            </tr>
-            @endforelse
-        </tbody>
-    </x-ui.table>
-
-    {{-- ============ 2. MOBILE CARDS ============ --}}
-    <div class="lg:hidden divide-y divide-border border-y border-border bg-white -mx-5 mb-5 mt-2">
-        @forelse ($data as $r)
-        @php
-        $semesterTypeLabel = $r->type === 'odd' ? 'Semester Ganjil' : 'Semester Genap';
-        $academicYearLabel = $r->academicYear->name ?? '-';
-        @endphp
-
-        <div id="card-sem-{{ $r->id }}" class="px-5 py-4 border-border hover:bg-muted/40 active:bg-muted/60 transition-colors">
-
-            <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                    <p class="font-semibold text-foreground text-sm uppercase truncate">
-                        {{ $semesterTypeLabel }}
-                    </p>
-                    <p class="text-[10px] font-mono font-semibold text-secondary mt-0.5 truncate bg-muted inline-block px-1.5 py-0.5 rounded">
-                        {{ $r->code }}
-                    </p>
-                </div>
-
-                {{-- Badge Status --}}
+            <x-ui.table.td>
                 @if($r->status === 'active')
-                <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-emerald-100 text-emerald-700">
-                    <span class="size-1.5 rounded-full bg-emerald-500"></span>AKTIF
-                </span>
+                <span class="px-2 py-1 rounded-md bg-emerald-500/10 text-emerald-700 text-xs font-bold border border-emerald-500/20">Aktif</span>
                 @else
-                <span class="shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-gray-100 text-gray-500">
-                    <span class="size-1.5 rounded-full bg-gray-400"></span>TIDAK AKTIF
-                </span>
+                <span class="px-2 py-1 rounded-md bg-slate-500/10 text-slate-700 text-xs font-bold border border-slate-500/20">Tidak Aktif</span>
                 @endif
-            </div>
+            </x-ui.table.td>
 
-            {{-- Detail Tahun Ajaran --}}
-            <div class="mt-3 border-t border-border pt-2.5">
-                <div class="flex items-center justify-between gap-3">
-                    <p class="text-secondary flex items-center gap-1.5 shrink-0 text-xs">
-                        <i data-lucide="calendar" class="size-3 text-slate-400"></i>
-                        Tahun Ajaran
-                    </p>
-                    <p class="text-foreground text-xs font-medium text-right truncate">
-                        {{ $academicYearLabel }}
-                    </p>
-                </div>
-            </div>
+            <x-ui.table.td :visible="true">
+                <x-ui.table.actions :actions="$rowActions($r)" />
+            </x-ui.table.td>
+        </tr>
+        @endforeach
+    </x-slot:rows>
 
-            {{-- Aksi --}}
-            <div class="mt-4 flex justify-end gap-2" x-data="{}">
-                <button type="button" title="Edit"
-                    hx-get="{{ route('admin.master-data.semester.edit', $r->id) }}"
-                    hx-target="#modal-form-container"
-                    hx-swap="innerHTML"
-                    class="flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-border bg-white text-secondary hover:bg-primary/10 hover:text-primary transition-all cursor-pointer">
-                    <i data-lucide="pencil" class="size-3.5 pointer-events-none"></i>
-                    <span class="text-xs font-medium">Edit</span>
-                </button>
-                <button type="button" title="Hapus"
-                    @click="
-                        ShowConfirm({
-                            title: 'Hapus Semester?',
-                            message: 'Data semester \'{{ addslashes($r->code) }}\' beserta rombel dan salinan penempatan siswanya akan dihapus permanen.',
-                            confirmText: 'Ya, Hapus',
-                            cancelText: 'Batal',
-                        }, () => {
-                            htmx.ajax('DELETE', '{{ route('admin.master-data.semester.destroy', $r->id) }}', { target: '#master-data-container', swap: 'none' });
-                        })
-                    "
-                    class="flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg border border-error/20 bg-error/5 text-error hover:bg-error/10 transition-all cursor-pointer">
-                    <i data-lucide="trash-2" class="size-3.5 pointer-events-none"></i>
-                    <span class="text-xs font-medium">Hapus</span>
-                </button>
-            </div>
+    {{-- MOBILE --}}
+    <x-slot:cards>
+        @foreach ($data as $r)
+        <x-ui.data-card
+            id="card-sem-{{ $r->id }}"
+            :title="$r->type === 'odd' ? 'Semester Ganjil' : 'Semester Genap'"
+            :meta="$r->code"
+            :badge="$r->status === 'active' ? 'Aktif' : 'Tidak Aktif'"
+            :tone="$r->status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'"
+            :rows="[
+                ['label' => 'Tahun Ajaran', 'value' => $r->academicYear->name ?? '-'],
+            ]">
+            <x-slot:actions>
+                <x-ui.table.actions :actions="$rowActions($r)" labeled />
+            </x-slot:actions>
+        </x-ui.data-card>
+        @endforeach
+    </x-slot:cards>
 
-        </div>
-        @empty
-        <div class="px-4 py-16 text-center text-secondary">
-            <div class="flex flex-col items-center gap-3">
-                <i data-lucide="inbox" class="size-10 text-border"></i>
-                <p class="font-medium text-sm">Tidak ada data semester</p>
-            </div>
-        </div>
-        @endforelse
-    </div>
-
-    <div class="mt-4">
-        {{ $data->links() }}
-    </div>
-
-    <script>
-        if (typeof lucide !== 'undefined') {
-            lucide.createIcons();
-        }
-    </script>
-</div>
+</x-ui.list>

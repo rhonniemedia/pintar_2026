@@ -6,7 +6,8 @@
     hx-trigger="refreshStudentData from:body"
     hx-target="#students-container"
     hx-select="#students-container"
-    hx-swap="outerHTML"></div>
+    hx-swap="outerHTML"
+    data-no-loader></div>
 
 <x-ui.list id="students-container" :paginator="$students"
     empty-icon="inbox"

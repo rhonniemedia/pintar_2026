@@ -92,7 +92,7 @@ $initial = collect($fields)->mapWithKeys(fn ($f) => [$f['name'] => (string) old(
 @endphp
 
 <div x-show="{{ $show }}" x-cloak
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-6">
 
     {{-- Backdrop (Latar Belakang Hitam Transparan) --}}
     <div x-show="{{ $show }}"
@@ -107,15 +107,15 @@ $initial = collect($fields)->mapWithKeys(fn ($f) => [$f['name'] => (string) old(
     </div>
 
     {{-- Panel Modal Utama --}}
-    {{-- PERBAIKAN 2: Pastikan class ini menggunakan 'rounded-none sm:rounded-2xl' --}}
+    {{-- Mobile: muncul dari bawah dan turun saat ditutup. Desktop: tetap turun dari atas. --}}
     <div x-show="{{ $show }}"
         x-transition:enter="transition ease-out duration-300"
-        x-transition:enter-start="opacity-0 -translate-y-12"
-        x-transition:enter-end="opacity-100 translate-y-0"
-        x-transition:leave="transition ease-in duration-200"
-        x-transition:leave-start="opacity-100 translate-y-0"
-        x-transition:leave-end="opacity-0 -translate-y-12"
-        class="relative z-10 bg-white rounded-none sm:rounded-2xl w-full {{ $maxWidthClass }} h-full sm:h-auto sm:max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+        x-transition:enter-start="translate-y-[110%] sm:-translate-y-12 sm:opacity-0"
+        x-transition:enter-end="translate-y-0 sm:opacity-100"
+        x-transition:leave="transition ease-in duration-300 sm:duration-200"
+        x-transition:leave-start="translate-y-0 sm:opacity-100"
+        x-transition:leave-end="translate-y-[110%] sm:-translate-y-12 sm:opacity-0"
+        class="relative z-10 bg-white rounded-2xl w-full {{ $maxWidthClass }} h-auto max-h-[90dvh] sm:max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
         @if ($form)
         <form {{ new \Illuminate\View\ComponentAttributeBag($form) }} class="flex flex-col flex-auto min-h-0">
             @unless (isset($form['hx-get']))
@@ -190,7 +190,7 @@ $initial = collect($fields)->mapWithKeys(fn ($f) => [$f['name'] => (string) old(
 
             {{-- FOOTER --}}
             @if (count($buttons))
-            <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex flex-wrap items-center justify-end gap-2 shrink-0">
+            <div class="px-4 sm:px-6 py-3.5 sm:py-4 border-t border-border bg-slate-50/50 flex items-stretch sm:flex-wrap sm:items-center justify-end gap-2 shrink-0">
                 @foreach ($buttons as $button)
                 @php
                 $type = $button['type'] ?? 'button';
@@ -258,10 +258,9 @@ $initial = collect($fields)->mapWithKeys(fn ($f) => [$f['name'] => (string) old(
                 @endphp
                 <button type="{{ $type === 'submit' ? 'submit' : 'button' }}"
                     {{ (new \Illuminate\View\ComponentAttributeBag($attrs))->class([
-                    'flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer whitespace-nowrap',
+                    'flex min-w-0 items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-sm font-semibold text-center leading-tight transition-all cursor-pointer sm:whitespace-nowrap',
                     $variants[$variant] ?? $variants['secondary'],
                     'disabled:opacity-70 disabled:cursor-not-allowed',
-                    'sm:mr-auto' => in_array($type, ['reset', 'delete']),
                 ]) }}>
                     @if ($type === 'submit' && $form)
                     <span x-show="!saving" class="flex items-center gap-2">

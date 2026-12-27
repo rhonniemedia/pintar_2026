@@ -59,7 +59,7 @@
         ]"
         :buttons="[
             ['type' => 'cancel'],
-            ['type' => 'submit', 'label' => 'Simpan Foto'],
+            ['type' => 'submit', 'label' => 'Simpan'],
         ]">
 
         @method('PUT')

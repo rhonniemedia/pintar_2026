@@ -1,7 +1,7 @@
 <!-- ── Kapasitas Rombel + Aktivitas ── -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-4 mb-8 lg:mb-4">
     {{-- Kapasitas Rombel --}}
-    <div class="flex flex-col rounded-2xl border border-border p-6 gap-5 bg-white">
+    <div class="flex flex-col gap-5 lg:rounded-2xl lg:border lg:border-border lg:bg-white lg:p-6">
         <div class="flex items-center justify-between">
             <div>
                 <h3 class="font-bold text-lg text-foreground">Kapasitas Rombel</h3>
@@ -40,16 +40,15 @@
     </div>
 
     {{-- Aktivitas Terbaru --}}
-    <div class="flex flex-col rounded-2xl border border-border p-6 gap-4 bg-white">
+    <div class="flex flex-col gap-4 lg:rounded-2xl lg:border lg:border-border lg:bg-white lg:p-6">
         <div class="flex items-center justify-between">
             <div>
                 <h3 class="font-bold text-lg text-foreground">Aktivitas Terbaru</h3>
                 <p class="text-sm text-secondary">Mutasi & perubahan data kesiswaan</p>
             </div>
 
-            <span class="text-[10px] font-bold text-secondary/60 uppercase tracking-wider flex items-center gap-1">
-                <i data-lucide="refresh-cw" class="size-3"></i>
-                Auto-refresh
+            <span class="shrink-0 size-9 rounded-xl border border-border flex items-center justify-center text-secondary" title="Auto-refresh" role="img" aria-label="Auto-refresh">
+                <i data-lucide="refresh-cw" class="size-4"></i>
             </span>
         </div>
 

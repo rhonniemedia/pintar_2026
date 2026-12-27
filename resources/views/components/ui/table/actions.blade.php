@@ -1,12 +1,12 @@
 {{--
     Komponen aksi baris tabel.
-      - Aksi <= $max (default 2)  : tombol/link ikon langsung tampil.
-      - Aksi  > $max              : dropdown (posisi fixed + drop-up otomatis, tidak terpotong overflow).
+      - Aksi <= $max : tombol/link ikon langsung tampil (default 1).
+      - Aksi  > $max : dropdown (default) (posisi fixed + drop-up otomatis, tidak terpotong overflow).
 
     Props:
       actions  array item aksi (lihat di bawah)
       title    label tombol dropdown (default 'Aksi'); tidak ditampilkan di dalam menu
-      max      batas jumlah aksi sebelum jadi dropdown (default 2)
+      max      batas jumlah aksi sebelum jadi dropdown (default 1 = satu aksi tampil langsung)
       labeled  true = tombol selalu berlabel (untuk mobile card);
                false = ikon titik tiga, berlabel mulai 2xl
 
@@ -24,7 +24,7 @@
 @props([
 'actions' => [],
 'title' => 'Aksi',
-'max' => 2,
+'max' => 1,
 'labeled' => false,
 ])
 @php
@@ -64,10 +64,10 @@ return $k === 'href' ? $v : e($v);
 return $a;
 });
 
-$triggerSize = $labeled ? 'h-8 px-3' : 'size-8 2xl:size-auto 2xl:px-3 2xl:py-1.5';
-$dotsCls = $labeled ? 'hidden' : 'size-4 2xl:hidden';
-$labelCls = $labeled ? '' : 'hidden 2xl:inline';
-$chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
+$triggerSize = 'h-8 px-3';
+$dotsCls = 'hidden';
+$labelCls = '';
+$chevronCls = 'size-4';
 @endphp
 
 @if ($items->isEmpty())
@@ -145,7 +145,7 @@ $chevronCls = $labeled ? 'size-4' : 'hidden 2xl:inline size-4';
 
         <button x-ref="button" type="button" @click="toggle()" title="{{ $title }}" aria-label="{{ $title }}"
             aria-haspopup="menu" :aria-expanded="open"
-            class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white text-sm font-medium text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer whitespace-nowrap {{ $triggerSize }}">
+            class="inline-flex items-center justify-center gap-1.5 rounded-full border border-border bg-white text-xs font-medium text-foreground hover:bg-muted transition-colors focus:outline-none cursor-pointer whitespace-nowrap {{ $triggerSize }}">
             <i data-lucide="ellipsis-vertical" class="pointer-events-none {{ $dotsCls }}"></i>
             <span class="{{ $labelCls }}">{{ $title }}</span>
             <span class="inline-flex transition-transform duration-200" :class="{ 'rotate-180': open }">
