@@ -48,8 +48,8 @@
                 top: 0;
                 left: 0;
                 right: 0;
-                height: 100vh;
-                height: 100dvh;
+                /* Menempel ke tepi bawah layar, tanpa menghitung tinggi dengan vh/dvh */
+                bottom: 0;
                 overflow: hidden;
             }
         }
