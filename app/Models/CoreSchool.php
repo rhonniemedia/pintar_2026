@@ -45,4 +45,33 @@ class CoreSchool extends Model
     {
         return $this->belongsTo(Data::class, 'administration_coordinator_staff_id');
     }
+
+    // ========================================================================
+    // DATA TANDA TANGAN LAPORAN
+    // ========================================================================
+
+    public function penandatangan(): \Illuminate\Support\Collection
+    {
+        $buat = function (?Data $staff, ?string $status, string $jabatan) {
+            $awalan = ['plt' => 'Plt. ', 'plh' => 'Plh. '][$status] ?? '';
+
+            return (object) [
+                'jabatan' => $awalan . $jabatan,
+                'nama'    => $staff?->name_with_title,
+                'nip'     => $staff?->vault?->nip, // didekripsi oleh accessor DataVault
+            ];
+        };
+
+        $this->loadMissing([
+            'headmaster.vault',
+            'studentAffairsDeputy.vault',
+            'administrationCoordinator.vault',
+        ]);
+
+        return collect([
+            'kepala_sekolah' => $buat($this->headmaster, $this->headmaster_status, 'Kepala Sekolah'),
+            'waka_kesiswaan' => $buat($this->studentAffairsDeputy, $this->student_affairs_deputy_status, 'Waka Kesiswaan'),
+            'ka_tu'          => $buat($this->administrationCoordinator, $this->administration_coordinator_status, $this->administration_coordinator_title ?: 'Koordinator Tata Usaha'),
+        ]);
+    }
 }

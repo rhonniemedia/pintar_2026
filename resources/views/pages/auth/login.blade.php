@@ -41,7 +41,7 @@
                 #fff;
         }
 
-        /* Halaman mobile setinggi layar; hanya bisa digeser jika konten tidak muat */
+        /* Halaman mobile setinggi layar; bagian atas bisa digeser, footer tetap di bawah */
         @media (max-width: 639px) {
             .login-bg {
                 position: fixed;
@@ -50,8 +50,7 @@
                 right: 0;
                 height: 100vh;
                 height: 100dvh;
-                overflow-y: auto;
-                overscroll-behavior: none;
+                overflow: hidden;
             }
         }
 
@@ -121,105 +120,111 @@
         }
     }">
 
-        <!-- ═══ LOGO ═══ -->
-        <div class="h-8 min-h-2 shrink" aria-hidden="true"></div>
+        <!-- ═══ AREA SCROLL ═══ -->
+        <div class="flex-1 min-h-0 flex flex-col overflow-y-auto overscroll-contain">
 
-        <header class="flex flex-col items-center px-7 pt-[env(safe-area-inset-top)] text-center">
-            <div class="relative flex size-[clamp(96px,15dvh,128px)] items-center justify-center" aria-hidden="true">
-                <!-- Pattern titik-titik, memudar ke tepi -->
-                <span class="absolute -inset-x-10 inset-y-0 bg-[radial-gradient(rgba(21,44,79,0.3)_1.5px,transparent_1.5px)] bg-[length:12px_12px] bg-center [mask-image:radial-gradient(closest-side,black_35%,transparent)]"></span>
-                <div class="relative flex size-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#24467a] to-[#152c4f] shadow-lg shadow-[#152c4f]/20">
-                    <svg viewBox="0 0 24 24" class="size-11 text-white" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M2 9l10-5 10 5-10 5z" fill="currentColor" fill-opacity=".15" />
-                        <path d="M6 11.5v5c3.5 3 8.5 3 12 0v-5" />
-                        <path d="M22 9v6" stroke="#ff5a6e" stroke-width="2" />
-                    </svg>
+            <!-- ═══ LOGO ═══ -->
+            <div class="h-8 min-h-2 shrink" aria-hidden="true"></div>
+
+            <header class="flex flex-col items-center px-7 pt-[env(safe-area-inset-top)] text-center">
+                <div class="relative flex size-[clamp(96px,15dvh,128px)] items-center justify-center" aria-hidden="true">
+                    <!-- Pattern titik-titik, memudar ke tepi -->
+                    <span class="absolute -inset-x-10 inset-y-0 bg-[radial-gradient(rgba(21,44,79,0.3)_1.5px,transparent_1.5px)] bg-[length:12px_12px] bg-center [mask-image:radial-gradient(closest-side,black_35%,transparent)]"></span>
+                    <div class="relative flex size-20 items-center justify-center rounded-[26px] bg-gradient-to-br from-[#24467a] to-[#152c4f] shadow-lg shadow-[#152c4f]/20">
+                        <svg viewBox="0 0 24 24" class="size-11 text-white" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 9l10-5 10 5-10 5z" fill="currentColor" fill-opacity=".15" />
+                            <path d="M6 11.5v5c3.5 3 8.5 3 12 0v-5" />
+                            <path d="M22 9v6" stroke="#ff5a6e" stroke-width="2" />
+                        </svg>
+                    </div>
                 </div>
-            </div>
-            <p class="mt-2 text-2xl font-extrabold leading-tight text-[#152c4f]">Pintar</p>
-            <p class="mt-1 text-sm text-slate-500">Platform Informasi Kesiswaan Terintegrasi</p>
-        </header>
+                <p class="mt-2 text-2xl font-extrabold leading-tight text-[#152c4f]">Pintar</p>
+                <p class="mt-1 text-sm text-slate-500">Platform Informasi Kesiswaan Terintegrasi</p>
+            </header>
 
-        <!-- ═══ FORM ═══ -->
-        <div class="h-[45px] min-h-3 shrink" aria-hidden="true"></div>
+            <!-- ═══ FORM ═══ -->
+            <div class="h-[45px] min-h-3 shrink" aria-hidden="true"></div>
 
-        <main class="px-7">
-            <h1 class="text-[28px] font-bold leading-tight text-slate-900">Masuk</h1>
-            <p class="mt-2 mb-7 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
+            <main class="px-7">
+                <h1 class="text-[28px] font-bold leading-tight text-slate-900">Masuk</h1>
+                <p class="mt-2 mb-7 text-sm text-slate-500">Gunakan akun sekolah Anda.</p>
 
-            @if ($errors->any())
-            <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3 text-[13px] text-red-700">
-                <i data-lucide="alert-circle" class="size-4 shrink-0 mt-0.5"></i>
-                <span>{{ $errors->first() }}</span>
-            </div>
-            @endif
-
-            @if (session('status'))
-            <div role="status" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-green-50 px-4 py-3 text-[13px] text-green-700">
-                <i data-lucide="check-circle-2" class="size-4 shrink-0 mt-0.5"></i>
-                <span>{{ session('status') }}</span>
-            </div>
-            @endif
-
-            <form method="POST" action="{{ route('login') }}" @submit="validate($event)" novalidate>
-                @csrf
-
-                <div class="fl">
-                    <input x-model="loginId" @input="loginIdError = false" id="login_id-m" type="text" name="login_id"
-                        autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"
-                        placeholder=" "
-                        class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-4"
-                        :class="loginIdError ? 'border-red-400' : 'border-slate-200'" />
-                    <label for="login_id-m">Username / NIP / Email</label>
+                @if ($errors->any())
+                <div role="alert" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-red-50 px-4 py-3 text-[13px] text-red-700">
+                    <i data-lucide="alert-circle" class="size-4 shrink-0 mt-0.5"></i>
+                    <span>{{ $errors->first() }}</span>
                 </div>
-                <p x-show="loginIdError" x-cloak class="mt-1.5 text-xs text-red-600">Username, NIP, atau email harus diisi.</p>
+                @endif
 
-                <div class="fl mt-5">
-                    <input x-model="password" @input="passwordError = false" :type="showPassword ? 'text' : 'password'"
-                        id="password-m" type="password" name="password" autocomplete="current-password" enterkeyhint="go"
-                        placeholder=" "
-                        class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-14"
-                        :class="passwordError ? 'border-red-400' : 'border-slate-200'" />
-                    <label for="password-m">Password</label>
-                    <button type="button" @click="showPassword = !showPassword"
-                        :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
-                        class="absolute right-1 top-1/2 -translate-y-1/2 size-11 flex items-center justify-center rounded-xl text-slate-400 active:bg-slate-100">
-                        <span x-show="!showPassword"><i data-lucide="eye" class="size-[18px]"></i></span>
-                        <span x-show="showPassword" x-cloak><i data-lucide="eye-off" class="size-[18px]"></i></span>
+                @if (session('status'))
+                <div role="status" class="mb-5 flex items-start gap-2.5 rounded-2xl bg-green-50 px-4 py-3 text-[13px] text-green-700">
+                    <i data-lucide="check-circle-2" class="size-4 shrink-0 mt-0.5"></i>
+                    <span>{{ session('status') }}</span>
+                </div>
+                @endif
+
+                <form method="POST" action="{{ route('login') }}" @submit="validate($event)" novalidate>
+                    @csrf
+
+                    <div class="fl">
+                        <input x-model="loginId" @input="loginIdError = false" id="login_id-m" type="text" name="login_id"
+                            autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next"
+                            placeholder=" "
+                            class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-4"
+                            :class="loginIdError ? 'border-red-400' : 'border-slate-200'" />
+                        <label for="login_id-m">Username / NIP / Email</label>
+                    </div>
+                    <p x-show="loginIdError" x-cloak class="mt-1.5 text-xs text-red-600">Username, NIP, atau email harus diisi.</p>
+
+                    <div class="fl mt-5">
+                        <input x-model="password" @input="passwordError = false" :type="showPassword ? 'text' : 'password'"
+                            id="password-m" type="password" name="password" autocomplete="current-password" enterkeyhint="go"
+                            placeholder=" "
+                            class="w-full h-[52px] rounded-xl border bg-white pl-4 text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-4 focus:ring-[#152c4f]/10 focus:border-[#152c4f] pr-14"
+                            :class="passwordError ? 'border-red-400' : 'border-slate-200'" />
+                        <label for="password-m">Password</label>
+                        <button type="button" @click="showPassword = !showPassword"
+                            :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                            class="absolute right-1 top-1/2 -translate-y-1/2 size-11 flex items-center justify-center rounded-xl text-slate-400 active:bg-slate-100">
+                            <span x-show="!showPassword"><i data-lucide="eye" class="size-[18px]"></i></span>
+                            <span x-show="showPassword" x-cloak><i data-lucide="eye-off" class="size-[18px]"></i></span>
+                        </button>
+                    </div>
+                    <p x-show="passwordError" x-cloak class="mt-1.5 text-xs text-red-600">Password harus diisi.</p>
+
+                    <div class="mt-2 mb-4 flex items-center justify-between gap-3 text-[13px]">
+                        <label class="flex min-h-11 items-center gap-2 select-none text-slate-600">
+                            <input type="checkbox" name="remember" class="size-4 rounded border-slate-300 text-[#152c4f] focus:ring-[#152c4f]/30" />
+                            Ingat saya
+                        </label>
+                        <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="flex min-h-11 items-center font-semibold text-[#152c4f]">Lupa password?</a>
+                    </div>
+
+                    <button type="submit" :disabled="loading"
+                        class="w-full h-[52px] flex items-center justify-center gap-2 rounded-xl bg-[#152c4f] text-[15px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-70">
+                        <span x-show="loading" x-cloak><i data-lucide="loader-2" class="size-4 animate-spin"></i></span>
+                        <span x-text="loading ? 'Memproses...' : 'Masuk'">Masuk</span>
                     </button>
-                </div>
-                <p x-show="passwordError" x-cloak class="mt-1.5 text-xs text-red-600">Password harus diisi.</p>
+                </form>
 
-                <div class="mt-2 mb-4 flex items-center justify-between gap-3 text-[13px]">
-                    <label class="flex min-h-11 items-center gap-2 select-none text-slate-600">
-                        <input type="checkbox" name="remember" class="size-4 rounded border-slate-300 text-[#152c4f] focus:ring-[#152c4f]/30" />
-                        Ingat saya
-                    </label>
-                    <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="flex min-h-11 items-center font-semibold text-[#152c4f]">Lupa password?</a>
-                </div>
-
-                <button type="submit" :disabled="loading"
-                    class="w-full h-[52px] flex items-center justify-center gap-2 rounded-xl bg-[#152c4f] text-[15px] font-semibold text-white transition active:scale-[0.98] disabled:opacity-70">
-                    <span x-show="loading" x-cloak><i data-lucide="loader-2" class="size-4 animate-spin"></i></span>
-                    <span x-text="loading ? 'Memproses...' : 'Masuk'">Masuk</span>
+                <button type="button" class="mt-3 w-full h-[52px] flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition active:scale-[0.98] active:bg-slate-50">
+                    <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z" />
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.99.66-2.25 1.05-3.72 1.05-2.86 0-5.28-1.93-6.15-4.52H2.18v2.84A11 11 0 0 0 12 23z" />
+                        <path fill="#FBBC05" d="M5.85 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.35-2.1V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93l3.67-2.83z" />
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.67 2.83C6.72 7.31 9.14 5.38 12 5.38z" />
+                    </svg>
+                    Masuk dengan Google
                 </button>
-            </form>
+            </main>
 
-            <button type="button" class="mt-3 w-full h-[52px] flex items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-700 transition active:scale-[0.98] active:bg-slate-50">
-                <svg viewBox="0 0 24 24" class="size-5" aria-hidden="true">
-                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.1z" />
-                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.99.66-2.25 1.05-3.72 1.05-2.86 0-5.28-1.93-6.15-4.52H2.18v2.84A11 11 0 0 0 12 23z" />
-                    <path fill="#FBBC05" d="M5.85 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.35-2.1V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93l3.67-2.83z" />
-                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15A11 11 0 0 0 12 1 11 11 0 0 0 2.18 7.07l3.67 2.83C6.72 7.31 9.14 5.38 12 5.38z" />
-                </svg>
-                Masuk dengan Google
-            </button>
-        </main>
+            <!-- ═══ FOOTER ═══ -->
+            <div class="h-6 min-h-2 shrink" aria-hidden="true"></div>
 
-        <!-- ═══ FOOTER ═══ -->
-        <div class="h-6 min-h-2 shrink" aria-hidden="true"></div>
+        </div>
+        <!-- ═══ /AREA SCROLL ═══ -->
 
-        <footer class="mt-auto px-6 pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
+        <footer class="shrink-0 pt-2 px-6 pb-[calc(env(safe-area-inset-bottom)+12px)] text-center text-xs text-slate-500">
             <p>Butuh bantuan masuk?
                 <a href="mailto:admin@pintar.sch.id" class="font-semibold text-[#152c4f]">Hubungi administrator</a>
             </p>
@@ -486,7 +491,8 @@
                                 class="w-full pl-10 pr-11 py-2.5 rounded-xl border text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]/30 focus:border-[#1e3a5f] transition"
                                 :class="passwordError ? 'border-red-300' : 'border-gray-200'" />
                             <button type="button" @click="showPassword = !showPassword" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" tabindex="-1">
-                                <i :data-lucide="showPassword ? 'eye-off' : 'eye'" class="size-4"></i>
+                                <span x-show="!showPassword"><i data-lucide="eye" class="size-4"></i></span>
+                                <span x-show="showPassword" x-cloak><i data-lucide="eye-off" class="size-4"></i></span>
                             </button>
                         </div>
                         <p x-show="passwordError" x-cloak class="text-xs text-red-600 pt-1">Password harus diisi!</p>
@@ -496,10 +502,10 @@
                     <div class="flex items-center justify-between pt-4 pb-5 text-xs">
                         <label class="flex items-center gap-2 cursor-pointer select-none text-gray-500">
                             <input type="checkbox" name="remember" class="size-3.5 rounded border-gray-300 text-[#1e3a5f] focus:ring-[#1e3a5f]/30" />
-                            Biarkan tetap masuk
+                            Ingat saya
                         </label>
                         <a href="{{ Route::has('password.request') ? route('password.request') : '#' }}" class="font-medium text-[#ff1443] hover:underline">
-                            Lupa Password?
+                            Lupa password?
                         </a>
                     </div>
 

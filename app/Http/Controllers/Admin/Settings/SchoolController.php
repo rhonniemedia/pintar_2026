@@ -43,7 +43,15 @@ class SchoolController extends Controller
     public function update(UpdateSchoolRequest $request): Response
     {
         $school = $this->school();
-        $data   = $request->safe()->except('logo');
+        $data   = [
+            ...$request->safe()->except('logo'),
+            ...$request->validate([
+                'headmaster_status'                 => ['required', 'in:definitif,plt,plh'],
+                'student_affairs_deputy_status'     => ['required', 'in:definitif,plt,plh'],
+                'administration_coordinator_status' => ['required', 'in:definitif,plt,plh'],
+                'administration_coordinator_title'  => ['required', 'string', 'max:100'],
+            ]),
+        ];
         $logo   = $request->file('logo');
 
         if ($logo instanceof UploadedFile) {
@@ -136,6 +144,11 @@ class SchoolController extends Controller
             'logo'                        => $school->logo_path ? $this->disk()->url($school->logo_path) : null,
             'supervising_office_status'   => $school->supervising_office_status,
             'parent_institution'          => $school->parent_institution,
+
+            'headmaster_status'                 => $school->headmaster_status,
+            'student_affairs_deputy_status'     => $school->student_affairs_deputy_status,
+            'administration_coordinator_status' => $school->administration_coordinator_status,
+            'administration_coordinator_title'  => $school->administration_coordinator_title,
 
             ...$this->officerFields('headmaster', $school->headmaster_staff_id, $school->headmaster),
             ...$this->officerFields('student_affairs_deputy', $school->student_affairs_deputy_staff_id, $school->studentAffairsDeputy),

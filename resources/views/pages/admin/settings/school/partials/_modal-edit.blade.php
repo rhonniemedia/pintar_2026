@@ -216,6 +216,7 @@ $buttons = [
                         :value="old('headmaster_staff_id', $school->headmaster_staff_id)"
                         placeholder="-- Cari dan Pilih Staf --" />
                     @error('headmaster_staff_id') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                    @include('pages.admin.settings.school.partials._status-pejabat', ['name' => 'headmaster_status', 'current' => $school->headmaster_status])
                 </div>
 
                 <div>
@@ -226,6 +227,7 @@ $buttons = [
                         :value="old('student_affairs_deputy_staff_id', $school->student_affairs_deputy_staff_id)"
                         placeholder="-- Cari dan Pilih Staf --" />
                     @error('student_affairs_deputy_staff_id') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                    @include('pages.admin.settings.school.partials._status-pejabat', ['name' => 'student_affairs_deputy_status', 'current' => $school->student_affairs_deputy_status])
                 </div>
 
                 <div>
@@ -236,6 +238,15 @@ $buttons = [
                         :value="old('administration_coordinator_staff_id', $school->administration_coordinator_staff_id)"
                         placeholder="-- Cari dan Pilih Staf --" />
                     @error('administration_coordinator_staff_id') <span class="text-error text-[10px] mt-1 block">{{ $message }}</span> @enderror
+                    @include('pages.admin.settings.school.partials._status-pejabat', ['name' => 'administration_coordinator_status', 'current' => $school->administration_coordinator_status])
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label class="{{ $labelClass }}">Sebutan Jabatan Tata Usaha</label>
+                    <input type="text" name="administration_coordinator_title" maxlength="100" required
+                        value="{{ old('administration_coordinator_title', $school->administration_coordinator_title ?? 'Koordinator Tata Usaha') }}"
+                        class="{{ $inputClass }}">
+                    <span class="text-secondary text-[10px] mt-1 block">Tanpa Plt./Plh., contoh: Kasubbag TU</span>
                 </div>
             </div>
         </div>

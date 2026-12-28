@@ -55,6 +55,11 @@
             text-align: left;
         }
 
+        /* Nama lengkap tetap satu baris */
+        .table-content table td:nth-child(3) {
+            white-space: nowrap;
+        }
+
         .table-footer table {
             width: 100%;
             text-align: center;
@@ -97,13 +102,13 @@
             <thead>
                 <tr>
                     <th rowspan="2" style="width:3%">NO</th>
-                    <th rowspan="2" style="width:7%">NIS</th>
-                    <th rowspan="2" style="width:20%;">NAMA LENGKAP</th>
+                    <th rowspan="2" style="width:6%">NIS</th>
+                    <th rowspan="2" style="width:25%;">NAMA LENGKAP</th>
                     <th rowspan="2" style="width:3%">LP</th>
                     <th rowspan="2" style="width:16%;">TEMPAT TGL LAHIR</th>
                     <th colspan="2" style="width:24%">ORANG TUA/WALI</th>
                     <th colspan="2" style="width:14%">DITERIMA</th>
-                    <th rowspan="2" style="width:13%;">KETERANGAN</th>
+                    <th rowspan="2" style="width:9%;">KETERANGAN</th>
                 </tr>
                 <tr>
                     <th style="width:14%;">NAMA</th>
@@ -119,7 +124,7 @@
                 $guardian = $masuk->student->guardians->first() ?? null;
 
                 $tempatLahir = $vault->pob_encrypted ?? '-';
-                $tglLahir = $vault->dob_encrypted ? \Carbon\Carbon::parse($vault->dob_encrypted)->format('d-m-Y') : '-';
+                $tglLahir = $vault?->dob_encrypted ? \Carbon\Carbon::parse($vault->dob_encrypted)->format('d-m-Y') : '-';
                 $namaWali = $guardian->name ?? '-';
                 $pekerjaanWali = $guardian?->occupation?->label() ?? '-';
                 @endphp
@@ -152,13 +157,13 @@
             <thead>
                 <tr>
                     <th rowspan="2" style="width:3%">NO</th>
-                    <th rowspan="2" style="width:7%">NIS</th>
-                    <th rowspan="2" style="width:20%;">NAMA LENGKAP</th>
+                    <th rowspan="2" style="width:6%">NIS</th>
+                    <th rowspan="2" style="width:25%;">NAMA LENGKAP</th>
                     <th rowspan="2" style="width:3%">LP</th>
                     <th rowspan="2" style="width:16%;">TEMPAT TGL LAHIR</th>
                     <th colspan="2" style="width:24%">ORANG TUA/WALI</th>
                     <th colspan="2" style="width:14%">KELUAR</th>
-                    <th rowspan="2" style="width:13%;">KETERANGAN</th>
+                    <th rowspan="2" style="width:9%;">KETERANGAN</th>
                 </tr>
                 <tr>
                     <th style="width:14%;">NAMA</th>
@@ -174,7 +179,7 @@
                 $guardian = $keluar->student->guardians->first() ?? null;
 
                 $tempatLahir = $vault->pob_encrypted ?? '-';
-                $tglLahir = $vault->dob_encrypted ? \Carbon\Carbon::parse($vault->dob_encrypted)->format('d-m-Y') : '-';
+                $tglLahir = $vault?->dob_encrypted ? \Carbon\Carbon::parse($vault->dob_encrypted)->format('d-m-Y') : '-';
                 $namaWali = $guardian->name ?? '-';
 
                 // FIX: occupation di-cast ke enum Profession, bukan string —
@@ -197,9 +202,6 @@
                     <td>{{ $keluar->classGroup->name ?? '-' }}</td>
                     <td>
                         {{ $keluar->status->label() }}
-                        @if($keluar->destination_school)
-                        <br>Ke: {{ $keluar->destination_school }}
-                        @endif
                     </td>
                 </tr>
                 @empty
@@ -211,29 +213,7 @@
         </table>
     </figure>
 
-    <figure class="table-footer">
-        <table>
-            <tbody>
-                <tr>
-                    <td>Mengetahui,
-                        <br>Kepala Sekolah
-                        <br><br><br><br> {{ $sekolah->kepalaSekolah->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kepalaSekolah->nip ?? '' }}
-                    </td>
-                    <td>
-                        <br>Waka Kesiswaan
-                        <br><br><br><br>{{ $sekolah->kesiswaan->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kesiswaan->nip ?? '' }}
-                    </td>
-                    <td>Curup, {{ $tgl_validasi }}
-                        <br>Koordinator Tata Usaha
-                        <br><br><br><br>{{ $sekolah->kaTu->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kaTu->nip ?? '' }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </figure>
+    @include('pages.admin.reports.partials.tanda-tangan', ['tanggal' => $tgl_validasi, 'kota' => 'Curup'])
 </body>
 
 </html>

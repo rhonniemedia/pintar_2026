@@ -179,29 +179,7 @@
         </table>
     </figure>
 
-    <figure class="table-footer">
-        <table>
-            <tbody>
-                <tr>
-                    <td>
-                        <br>Kepala Sekolah
-                        <br><br><br><br><br> {{ $sekolah->kepalaSekolah->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kepalaSekolah->nip ?? '' }}
-                    </td>
-                    <td>
-                        <br>Waka Kesiswaan
-                        <br><br><br><br><br>{{ $sekolah->kesiswaan->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kesiswaan->nip ?? '' }}
-                    </td>
-                    <td>Curup, {{ $tglValidasi }}
-                        <br>Koordinator Tata Usaha
-                        <br><br><br><br><br>{{ $sekolah->kaTu->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kaTu->nip ?? '' }}
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </figure>
+    @include('pages.admin.reports.partials.tanda-tangan', ['tanggal' => $tglValidasi, 'kota' => 'Curup', 'mengetahui' => false])
 </body>
 
 </html>

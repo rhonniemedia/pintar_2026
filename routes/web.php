@@ -274,6 +274,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::
 
     Route::prefix('users')->name('users.')->middleware([EnsureUserIsSuperAdmin::class])->group(function () {
         Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::get('/create', [UserController::class, 'create'])->name('create');
+        Route::post('/', [UserController::class, 'store'])->name('store');
 
         Route::get('/{user}/edit-role', [UserController::class, 'editRole'])->name('edit-role');
         Route::put('/{user}/edit-role', [UserController::class, 'updateRole'])->name('edit-role.update');

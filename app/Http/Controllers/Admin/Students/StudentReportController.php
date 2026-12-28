@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin\Students;
 use App\Http\Controllers\Controller;
 use App\Models\ClassGroup;
 use App\Models\CoreConcentration;
+use App\Models\CoreSchool;
 use App\Models\CoreSemester;
 use App\Models\Student;
 use App\Models\StudentMutation;
@@ -15,6 +16,16 @@ use Illuminate\Support\Facades\DB;
 
 class StudentReportController extends Controller
 {
+    private function dataTandaTangan(): array
+    {
+        $school = CoreSchool::current();
+
+        return [
+            'sekolah'       => (object) ['sekolah' => $school->name],
+            'penandatangan' => $school->penandatangan(),
+        ];
+    }
+
     // =========================================================================
     // 1. REKAPITULASI JURUSAN
     // =========================================================================
@@ -28,18 +39,12 @@ class StudentReportController extends Controller
     {
         Carbon::setLocale('id');
 
-        $dataSekolah = (object) [
-            'sekolah' => 'SMK NEGERI 1 REJANG LEBONG',
-            'kepalaSekolah' => (object) ['nama' => 'Dr. H. Fulan, M.Pd', 'nip' => '19700101 199512 1 001'],
-            'kesiswaan' => (object) ['nama' => 'Budi Santoso, S.Pd', 'nip' => '19800202 200501 1 002'],
-            'kaTu' => (object) ['nama' => 'Siti Aminah, S.E', 'nip' => '19750303 200003 2 003'],
-        ];
-
         $semester = CoreSemester::with('academicYear')->where('status', 'active')->firstOrFail();
 
-        $concentrations = CoreConcentration::with(['classGroups' => function ($q) use ($semester) {
-            $q->where('semester_id', $semester->id)->with('activeStudents');
-        }])
+        $concentrations = CoreConcentration::where('status', 'active')
+            ->with(['classGroups' => function ($q) use ($semester) {
+                $q->where('semester_id', $semester->id)->with('activeStudents');
+            }])
             ->orderBy('name', 'asc')
             ->get();
 
@@ -123,7 +128,7 @@ class StudentReportController extends Controller
             'grandTotal'  => $grandTotal,
             'tglValidasi' => $tglValidasi,
             'bulan'       => $bulan,
-            'sekolah'     => $dataSekolah
+            ...$this->dataTandaTangan(),
         ])->render();
 
         $pdf = App::make('dompdf.wrapper');
@@ -148,13 +153,6 @@ class StudentReportController extends Controller
     public function studentCountReport(Request $request)
     {
         Carbon::setLocale('id');
-
-        $dataSekolah = (object) [
-            'sekolah' => 'SMK NEGERI 1 REJANG LEBONG',
-            'kepalaSekolah' => (object) ['nama' => 'Dr. H. Fulan, M.Pd', 'nip' => '19700101 199512 1 001'],
-            'kesiswaan' => (object) ['nama' => 'Budi Santoso, S.Pd', 'nip' => '19800202 200501 1 002'],
-            'kaTu' => (object) ['nama' => 'Siti Aminah, S.E', 'nip' => '19750303 200003 2 003'],
-        ];
 
         $tanggalMulai = $request->tanggal_mulai ? Carbon::parse($request->tanggal_mulai)->startOfDay() : Carbon::now()->startOfYear();
         $tanggalAkhir = $request->tanggal_akhir ? Carbon::parse($request->tanggal_akhir)->endOfDay() : Carbon::now()->endOfDay();
@@ -281,7 +279,7 @@ class StudentReportController extends Controller
             'tahunAjaran'  => $semester->academicYear,
             'tanggalMulai' => $tanggalMulai->translatedFormat('d F Y'),
             'tglValidasi'  => $tglValidasi,
-            'sekolah'      => $dataSekolah,
+            ...$this->dataTandaTangan(),
             'bulan'        => strtoupper($tanggalMulai->translatedFormat('F') . ' - ' . $tanggalAkhir->translatedFormat('F Y')),
         ])->render();
 
@@ -307,13 +305,6 @@ class StudentReportController extends Controller
     public function mutationReport(Request $request)
     {
         Carbon::setLocale('id');
-
-        $dataSekolah = (object) [
-            'sekolah' => 'SMK NEGERI 1 REJANG LEBONG',
-            'kepalaSekolah' => (object) ['nama' => 'Dr. H. Fulan, M.Pd', 'nip' => '19700101 199512 1 001'],
-            'kesiswaan' => (object) ['nama' => 'Budi Santoso, S.Pd', 'nip' => '19800202 200501 1 002'],
-            'kaTu' => (object) ['nama' => 'Siti Aminah, S.E', 'nip' => '19750303 200003 2 003'],
-        ];
 
         $semester = CoreSemester::where('status', 'active')->firstOrFail();
 
@@ -343,7 +334,7 @@ class StudentReportController extends Controller
 
         $html = view('pages.admin.reports.rekapitulasi-mutasi', [
             'title'        => 'Rekapitulasi Mutasi Peserta Didik',
-            'sekolah'      => $dataSekolah,
+            ...$this->dataTandaTangan(),
             'mutasiMasuk'  => $mutasiMasuk,
             'mutasiKeluar' => $mutasiKeluar,
             'tgl_validasi' => $tglValidasi,

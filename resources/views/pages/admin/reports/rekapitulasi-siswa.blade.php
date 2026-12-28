@@ -191,38 +191,7 @@
         @endforeach
     </figure>
 
-    <figure class="table-footer">
-        <table>
-            <tbody>
-                <tr>
-                    <td>
-                        <br><br>Waka Kesiswaan
-                        <br><br><br><br><br>
-                        {{ $sekolah->kesiswaan->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kesiswaan->nip ?? '' }}
-                    </td>
-                    <td>
-                        <br>Rejang Lebong, {{ $tglValidasi }}
-                        <br>Koordinator Tata Usaha
-                        <br><br><br><br><br>
-                        {{ $sekolah->kaTu->nama ?? '' }}
-                        <br>NIP {{ $sekolah->kaTu->nip ?? '' }}
-                    </td>
-                </tr>
-                <tr>
-                    <td class="head" colspan="2">
-                        <div>
-                            <br><br>Mengetahui,
-                            <br>Kepala Sekolah
-                            <br><br><br><br><br>
-                            {{ $sekolah->kepalaSekolah->nama ?? '' }}
-                            <br>NIP {{ $sekolah->kepalaSekolah->nip ?? '' }}
-                        </div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </figure>
+    @include('pages.admin.reports.partials.tanda-tangan', ['tanggal' => $tglValidasi, 'kota' => 'Rejang Lebong', 'bertingkat' => true])
 </body>
 
 </html>

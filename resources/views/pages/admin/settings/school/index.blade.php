@@ -208,19 +208,24 @@
             },
 
             get staffFields() {
+                const awalan = (status) => ({
+                    plt: 'Plt. ',
+                    plh: 'Plh. '
+                } [status] || '');
+
                 return [{
                         key: 'headmaster',
-                        label: 'Kepala Sekolah',
+                        label: awalan(this.school.headmaster_status) + 'Kepala Sekolah',
                         value: this.school.headmaster_name || '-'
                     },
                     {
                         key: 'student_affairs_deputy',
-                        label: 'Wakil Bid. Kesiswaan',
+                        label: awalan(this.school.student_affairs_deputy_status) + 'Wakil Bid. Kesiswaan',
                         value: this.school.student_affairs_deputy_name || '-'
                     },
                     {
                         key: 'administration_coordinator',
-                        label: 'Koordinator Tata Usaha',
+                        label: awalan(this.school.administration_coordinator_status) + (this.school.administration_coordinator_title || 'Koordinator Tata Usaha'),
                         value: this.school.administration_coordinator_name || '-'
                     },
                 ];

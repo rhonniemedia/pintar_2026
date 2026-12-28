@@ -5,7 +5,7 @@
 @section('page_subtitle', 'Kelola basis data akademik siswa')
 
 @section('content')
-<div class="px-4 py-6 md:p-8"
+<div class="px-5 py-8 md:p-8"
     x-data="{ 
         filterModalOpen: false,
         syncModalOpen: false,
