@@ -2,7 +2,7 @@
 $buildActions = function ($r) use ($classGroup) {
 $modal = fn ($url, $swap = 'outerHTML') => ['hx-get' => $url, 'hx-target' => '#modal-container', 'hx-swap' => $swap];
 
-return [
+$actions = [
 ['label' => 'Data Peserta Didik', 'icon' => 'user', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.personal', $r->id))],
 ['label' => 'Data Orang Tua', 'icon' => 'users', 'group' => 'Detail', 'attrs' => $modal(route('admin.students.detail.guardian', $r->id))],
 
@@ -21,6 +21,13 @@ return [
 'hx-confirm' => "Yakin ingin menghapus data {$r->name}? Tindakan ini tidak dapat dibatalkan.",
 ]],
 ];
+
+// User baca-saja hanya melihat aksi grup Detail
+if (auth()->user()->isReadOnly()) {
+return array_values(array_filter($actions, fn ($a) => $a['group'] === 'Detail'));
+}
+
+return $actions;
 };
 @endphp
 

@@ -57,13 +57,13 @@ class LoginController extends Controller
                 ])->withInput($request->only('login_id', 'remember')); // <--- Tambahkan withInput di sini
             }
 
-            // Jika punya akses, tapi role-nya hanya sebagai 'user'
-            if ($roleAplikasi->name === 'user') {
+            // Tolak role di luar tiga role yang dikenal aplikasi ini
+            if (! in_array($roleAplikasi->name, ['superadmin', 'admin', 'user'], true)) {
                 // Tampilkan halaman dilarang akses tanpa membuat session login
                 return view('pages.auth.forbidden');
             }
 
-            // 4. Eksekusi Login (Hanya jika role adalah admin atau superadmin)
+            // 4. Eksekusi Login (superadmin, admin, atau user)
             Auth::login($user, $request->boolean('remember'));
             $request->session()->regenerate();
 

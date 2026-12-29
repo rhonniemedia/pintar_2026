@@ -1,5 +1,6 @@
 @php
-$rowActions = fn ($r) => [
+$rowActions = function ($r) {
+$actions = [
 [
 'group' => 'Detail',
 'label' => 'Detail Peserta Didik',
@@ -19,6 +20,14 @@ $rowActions = fn ($r) => [
 'disabled' => true,
 ],
 ];
+
+// User baca-saja hanya melihat aksi grup Detail
+if (auth()->user()->isReadOnly()) {
+return array_values(array_filter($actions, fn ($a) => $a['group'] === 'Detail'));
+}
+
+return $actions;
+};
 @endphp
 
 <x-ui.list id="mutasi-masuk-container" :paginator="$data"

@@ -33,5 +33,10 @@ $actions = [
 ],
 ],
 ];
+
+// User baca-saja tidak punya aksi (detail dibuka lewat nama rombel)
+if (auth()->user()->isReadOnly()) {
+$actions = [];
+}
 @endphp
 <x-ui.table.actions :actions="$actions" :labeled="$labeled ?? false" />

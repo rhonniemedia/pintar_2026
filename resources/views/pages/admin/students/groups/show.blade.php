@@ -31,6 +31,7 @@ $canGraduate = $classGroup->grade_level === '12' && $isEvenSemester && $hasNextS
         <x-slot:actions>
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full md:w-auto shrink-0">
 
+                @unless(auth()->user()->isReadOnly())
                 {{-- TOMBOL TAMBAH --}}
                 <button type="button"
                     hx-get="{{ route('admin.students.group.add-student.form', $classGroup->id) }}"
@@ -112,6 +113,8 @@ $canGraduate = $classGroup->grade_level === '12' && $isEvenSemester && $hasNextS
                     </div>
                 </div>
                 @endif
+
+                @endunless
 
                 {{-- TOMBOL KEMBALI --}}
                 <button type="button" onclick="history.back()" title="Kembali"

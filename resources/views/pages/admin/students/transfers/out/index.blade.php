@@ -18,6 +18,7 @@
         </x-slot:subtitle>
 
         <x-slot:actions>
+            @unless(auth()->user()->isReadOnly())
             <button type="button"
                 hx-get="{{ route('admin.students.transfer.out.create') }}"
                 hx-target="#mutasi-keluar-container" hx-swap="afterend"
@@ -25,6 +26,7 @@
                 <i data-lucide="user-minus" class="size-3.5 sm:size-4 shrink-0"></i>
                 <span>Mutasi Keluar</span>
             </button>
+            @endunless
         </x-slot:actions>
     </x-ui.page-header>
 

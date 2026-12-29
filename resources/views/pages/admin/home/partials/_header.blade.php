@@ -1,9 +1,15 @@
+@php
+// Sumber nama disamakan dengan admin topbar
+$user = auth()->user();
+$fullNameWithTitle = $user->staff?->name_with_title ?? $user->staff?->name ?? 'Admin';
+@endphp
+
 <!-- ── Header ── -->
 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
     <div>
         <h1 class="text-foreground text-2xl md:text-3xl font-bold mb-1">Dashboard Akademik</h1>
         <p class="text-secondary text-sm leading-relaxed">
-            Selamat datang kembali, <span class="font-semibold text-foreground">{{ auth()->user()->name ?? 'Admin' }}</span>
+            Selamat datang kembali, <span class="font-semibold text-foreground">{{ $fullNameWithTitle }}</span>
             — Tahun Ajaran {{ $data->academic_year->name }}, Semester {{$data->semester->label }}
 
             {{-- Margin top ditambahkan pada badge khusus di mobile agar sejajar saat turun baris --}}
@@ -23,6 +29,7 @@
             <span class="whitespace-nowrap">Ekspor</span>
         </button>
 
+        @unless(auth()->user()->isReadOnly())
         <!-- Tombol & Dropdown Cetak Laporan -->
         @php
         $reports = collect([
@@ -46,5 +53,6 @@
             title="Cetak Laporan"
             x-init="$el.querySelector('button').insertAdjacentHTML('afterbegin', '<i data-lucide=printer class=size-4></i>'); $el.querySelector('button > span').innerHTML = '<span class=max-sm:hidden>Cetak </span>Laporan'; window.lucide?.createIcons()"
             class="w-full sm:w-auto [&>button]:w-full [&>button]:h-auto [&>button]:px-4 [&>button]:py-2.5 sm:[&>button]:py-3 [&>button]:border-primary [&>button]:bg-primary [&>button]:text-white [&>button]:font-bold sm:[&>button]:text-sm [&>button:hover]:bg-primary-hover [&_button_svg]:shrink-0" />
+        @endunless
     </div>
 </div>

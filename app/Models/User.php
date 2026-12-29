@@ -74,4 +74,22 @@ class User extends Authenticatable
             ->wherePivot('app_id', $appId)
             ->exists();
     }
+
+    /**
+     * Nama role user di aplikasi ini (di-cache selama satu request).
+     */
+    public function appRoleName(): ?string
+    {
+        return once(fn() => $this->roles()
+            ->wherePivot('app_id', config('app.core_id'))
+            ->first()?->name);
+    }
+
+    /**
+     * Selain superadmin dan admin dianggap hanya boleh membaca.
+     */
+    public function isReadOnly(): bool
+    {
+        return ! in_array($this->appRoleName(), ['superadmin', 'admin'], true);
+    }
 }

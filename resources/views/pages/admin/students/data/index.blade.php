@@ -30,6 +30,7 @@
         <x-slot:actions>
             <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 w-full sm:w-auto">
 
+                @unless(auth()->user()->isReadOnly())
                 {{-- Tombol Tarik Data SPMB --}}
                 <button type="button"
                     @click="syncModalOpen = true"
@@ -42,15 +43,6 @@
                     <span>Tarik Data</span>
                 </button>
 
-                <a id="btn-download-excel"
-                    href="{{ route('admin.students.data.export') }}"
-                    data-export-url="{{ route('admin.students.data.export') }}"
-                    title="Download data Excel (mengikuti filter yang aktif)"
-                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
-                    <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
-                    <span>Download</span>
-                </a>
-
                 <button type="button"
                     hx-get="{{ route('admin.students.data.generate-nis-modal') }}"
                     hx-target="#modal-container"
@@ -60,6 +52,17 @@
                     <i data-lucide="hat-glasses" class="size-3.5 sm:size-4 shrink-0"></i>
                     <span>Generate NIS</span>
                 </button>
+
+                @endunless
+
+                <a id="btn-download-excel"
+                    href="{{ route('admin.students.data.export') }}"
+                    data-export-url="{{ route('admin.students.data.export') }}"
+                    title="Download data Excel (mengikuti filter yang aktif)"
+                    class="flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full font-semibold text-xs sm:text-sm transition-all duration-300 cursor-pointer shadow-sm shadow-emerald-600/30 whitespace-nowrap">
+                    <i data-lucide="file-box" class="size-3.5 sm:size-4 shrink-0"></i>
+                    <span>Download</span>
+                </a>
 
                 {{-- Tombol Segarkan --}}
                 <a href="{{ route('admin.students.data.index') }}"
@@ -203,7 +206,9 @@
     'showFoodAllergyFilter' => true,
     ])
 
+    @unless(auth()->user()->isReadOnly())
     @include('pages.admin.students.data.partials._sync-spmb-modal')
+    @endunless
 
     <div id="modal-container"></div>
 

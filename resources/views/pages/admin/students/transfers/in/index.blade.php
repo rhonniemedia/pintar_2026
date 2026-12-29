@@ -18,6 +18,7 @@
         </x-slot:subtitle>
 
         <x-slot:actions>
+            @unless(auth()->user()->isReadOnly())
             <button type="button"
                 hx-get="{{ route('admin.students.transfer.in.create') }}"
                 hx-target="#modal-form-container"
@@ -26,6 +27,7 @@
                 <i data-lucide="plus" class="size-3.5 sm:size-4 shrink-0"></i>
                 <span>Mutasi Masuk</span>
             </button>
+            @endunless
         </x-slot:actions>
     </x-ui.page-header>
 

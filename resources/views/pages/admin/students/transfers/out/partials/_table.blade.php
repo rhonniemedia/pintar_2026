@@ -2,7 +2,7 @@
 $rowActions = function ($r) {
 $student = $r->student;
 
-return [
+$actions = [
 [
 'group' => 'Detail',
 'label' => 'Detail Peserta Didik',
@@ -41,6 +41,13 @@ return [
 ],
 ],
 ];
+
+// User baca-saja hanya melihat aksi grup Detail
+if (auth()->user()->isReadOnly()) {
+return array_values(array_filter($actions, fn ($a) => $a['group'] === 'Detail'));
+}
+
+return $actions;
 };
 @endphp
 

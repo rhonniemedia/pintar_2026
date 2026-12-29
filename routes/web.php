@@ -20,6 +20,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Integration\SpmbSyncController;
 use App\Http\Middleware\AuthorizeAppAccess;
 use App\Http\Middleware\EnsureUserIsSuperAdmin;
+use App\Http\Middleware\RestrictReadOnlyUser;
 use App\Http\Middleware\ShareAcademicPeriod;
 use Illuminate\Support\Facades\Route;
 
@@ -35,7 +36,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->middleware('auth');
 
 // Menerapkan middleware auth dan AuthorizeAppAccess ke seluruh rute admin
-Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::class, ShareAcademicPeriod::class])->group(function () {
+Route::prefix('admin')->name('admin.')->middleware(['auth', AuthorizeAppAccess::class, RestrictReadOnlyUser::class, ShareAcademicPeriod::class])->group(function () {
 
     /*
     |--------------------------------------------------------------------------

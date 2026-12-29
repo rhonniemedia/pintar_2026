@@ -28,8 +28,8 @@ class AuthorizeAppAccess
         // Cek role user di tabel pivot khusus untuk aplikasi ini
         $roleAplikasi = $user->roles()->wherePivot('app_id', $appIdSekarang)->first();
 
-        // Izinkan akses HANYA jika role adalah superadmin atau admin
-        if ($roleAplikasi && in_array($roleAplikasi->name, ['superadmin', 'admin'])) {
+        // Role 'user' boleh masuk, aksinya dibatasi oleh RestrictReadOnlyUser
+        if ($roleAplikasi && in_array($roleAplikasi->name, ['superadmin', 'admin', 'user'], true)) {
             return $next($request);
         }
 

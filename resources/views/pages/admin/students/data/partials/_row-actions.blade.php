@@ -33,5 +33,10 @@ $actions = [
 'hx-confirm' => "Yakin ingin menghapus data {$r->name}? Tindakan ini tidak dapat dibatalkan.",
 ]],
 ];
+
+// User baca-saja hanya melihat aksi grup Detail
+if (auth()->user()->isReadOnly()) {
+$actions = array_values(array_filter($actions, fn ($a) => $a['group'] === 'Detail'));
+}
 @endphp
 <x-ui.table.actions :actions="$actions" :labeled="$labeled ?? false" />

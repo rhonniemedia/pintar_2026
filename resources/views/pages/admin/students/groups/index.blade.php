@@ -31,6 +31,7 @@
     <x-ui.page-header title="Rombongan Belajar" subtitle="Kelola data rombel dan penempatan siswa secara menyeluruh.">
         <x-slot:actions>
             <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 w-full sm:w-auto">
+                @unless(auth()->user()->isReadOnly())
                 {{-- Tombol Tambah Rombel --}}
                 <button type="button"
                     hx-get="{{ route('admin.students.group.create') }}"
@@ -40,6 +41,8 @@
                     <i data-lucide="plus" class="size-4 shrink-0"></i>
                     <span>Tambah</span>
                 </button>
+
+                @endunless
 
                 {{-- Tombol Cetak Daftar Hadir --}}
                 <button type="button"

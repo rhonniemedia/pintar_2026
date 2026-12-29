@@ -4,6 +4,8 @@ $roleAplikasiSekarang = auth()->check()
 ? auth()->user()->roles()->wherePivot('app_id', config('app.core_id'))->first()
 : null;
 $isSuperAdmin = $roleAplikasiSekarang && $roleAplikasiSekarang->name === 'superadmin';
+// User baca-saja tidak melihat Data Master dan Persuratan.
+$isReadOnly = auth()->user()?->isReadOnly() ?? true;
 
 /*
 | Definisi menu. Tambah / ubah menu cukup di sini.
@@ -23,8 +25,8 @@ $menus = [
 [
 'label' => 'Data Master',
 'items' => [
-['label' => 'Data Sekolah', 'icon' => 'landmark', 'href' => route('admin.master-data.school.index'), 'match' => 'admin.master-data.school.*'],
-['label' => 'Akademik', 'icon' => 'notepad-text', 'href' => route('admin.master-data.academic'), 'match' => 'admin.master-data.academic'],
+['label' => 'Data Sekolah', 'icon' => 'landmark', 'href' => route('admin.master-data.school.index'), 'match' => 'admin.master-data.school.*', 'can' => ! $isReadOnly],
+['label' => 'Akademik', 'icon' => 'notepad-text', 'href' => route('admin.master-data.academic'), 'match' => 'admin.master-data.academic', 'can' => ! $isReadOnly],
 ],
 ],
 [
@@ -35,7 +37,7 @@ $menus = [
 ['label' => 'Mutasi Peserta Didik', 'icon' => 'shuffle', 'href' => route('admin.students.transfer.in.index'), 'match' => 'admin.students.transfer.*'],
 ['label' => 'Data Kelulusan', 'icon' => 'graduation-cap', 'href' => route('admin.students.graduates.index'), 'match' => 'admin.students.graduates.*'],
 ['label' => 'Riwayat Peserta Didik', 'icon' => 'history', 'href' => route('admin.students.history.index'), 'match' => 'admin.students.history.*'],
-['label' => 'Persuratan', 'icon' => 'mail', 'href' => route('admin.students.letters.index'), 'match' => 'admin.students.letters.*'],
+['label' => 'Persuratan', 'icon' => 'mail', 'href' => route('admin.students.letters.index'), 'match' => 'admin.students.letters.*', 'can' => ! $isReadOnly],
 ],
 ],
 [
