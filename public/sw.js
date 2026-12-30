@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pintar-pwa-v1';
+const CACHE_NAME = 'pintar-pwa-v2';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -6,7 +6,7 @@ const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icons/pintar-192.png',
   '/icons/pintar-512.png',
-  '/icons/pintar-maskable-512.png'
+  '/icons/pintar-maskable-512-v2.png'
 ];
 
 // Install: simpan aset dasar ke cache
