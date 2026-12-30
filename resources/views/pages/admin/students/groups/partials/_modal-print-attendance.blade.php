@@ -56,7 +56,7 @@ $concOptions[] = ['value' => $id, 'label' => $name];
 
         {{-- Form Body --}}
         <form id="print-attendance-form" action="{{ route('admin.students.attendance.print') }}" method="GET" target="_blank"
-            @submit="submitForm" novalidate
+            @submit="submitForm" novalidate data-no-loader
             class="flex flex-col flex-1 overflow-hidden">
 
             <div class="block p-4 sm:p-6 overflow-visible bg-slate-50/30 flex-1 space-y-4">
@@ -71,7 +71,9 @@ $concOptions[] = ['value' => $id, 'label' => $name];
                         hx-get="{{ route('admin.students.attendance.classes') }}"
                         hx-trigger="change"
                         hx-target="#hidden_class_group_id"
-                        hx-indicator="#loading-indicator"
+                        data-no-loader
+                        hx-indicator="#class-loading"
+                        hx-sync="#print-attendance-form:replace"
                         hx-include="#print-attendance-form"
                         :class="gradeError ? 'rounded-xl ring-1 ring-error shadow-sm' : ''">
 
@@ -93,7 +95,9 @@ $concOptions[] = ['value' => $id, 'label' => $name];
                     <div hx-get="{{ route('admin.students.attendance.classes') }}"
                         hx-trigger="change"
                         hx-target="#hidden_class_group_id"
-                        hx-indicator="#loading-indicator"
+                        data-no-loader
+                        hx-indicator="#class-loading"
+                        hx-sync="#print-attendance-form:replace"
                         hx-include="#print-attendance-form">
 
                         <x-ui.select
@@ -105,9 +109,15 @@ $concOptions[] = ['value' => $id, 'label' => $name];
 
                 {{-- Pilihan Kelas --}}
                 <div>
-                    <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider mb-2">
-                        Kelas (Rombel)
-                    </label>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-[10px] font-semibold text-secondary uppercase tracking-wider">
+                            Kelas (Rombel)
+                        </label>
+                        <span id="class-loading" class="htmx-indicator flex items-center gap-1.5 text-[10px] text-secondary">
+                            <span class="size-3 rounded-full border-2 border-primary border-t-transparent animate-spin"></span>
+                            Memuat kelas...
+                        </span>
+                    </div>
 
                     {{-- Select Bawaan Disembunyikan (Hanya untuk menangkap data dari HTMX) --}}
                     <select id="hidden_class_group_id" class="hidden"

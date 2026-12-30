@@ -12,6 +12,7 @@
             'action' => route('admin.students.data.print.statement', $student->id),
             'method' => 'GET',
             'target' => '_blank',
+            'data-no-loader' => 'true',
             '@submit' => 'setTimeout(() => open = false, 100)',
         ]"
         :buttons="[
